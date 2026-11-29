@@ -111,6 +111,9 @@ import {
   voiceOptions
 } from '@/utils/today-audio-state.js'
 
+// 今日朗读是异步生成的。页面常驻时清单可能还是空的，最多每 60 秒再拉一次。
+const MANIFEST_RETRY_MS = 60 * 1000
+
 export default {
   name: 'TodayAudioPlayer',
   props: {
@@ -122,6 +125,7 @@ export default {
     return {
       state: createTodayAudioState({ ready: false, articles: [] }, ''),
       loading: true,
+      lastManifestAt: 0,
       playing: false,
       currentTime: 0,
       knownDuration: 0,
@@ -236,6 +240,7 @@ export default {
     loadManifest() {
       const saved = uni.getStorageSync(VOICE_STORAGE_KEY) || ''
       this.loading = true
+      this.lastManifestAt = Date.now()
       getTodayAudio()
         .then(manifest => {
           this.state = createTodayAudioState(manifest, uni.getStorageSync(VOICE_STORAGE_KEY) || saved)
@@ -255,6 +260,15 @@ export default {
           if (this.cacheState !== 'unsupported') this.cacheState = ''
           this.loading = false
         })
+    },
+    // 下拉刷新/回到前台时再拉一次清单：否则朗读生成好了，卡片还停在「生成中」。
+    // force 用于用户主动下拉；自动调用受 60 秒节流，避免切页时反复请求。
+    reloadManifest(options = {}) {
+      const force = options.force === true
+      if (this.loading) return
+      if (!force && this.state && this.state.ready) return
+      if (!force && Date.now() - this.lastManifestAt < MANIFEST_RETRY_MS) return
+      this.loadManifest()
     },
     // 连续音轨远端地址：缓存文件名与离线目录日期都从它和 manifest.date 来。
     continuousRemoteUrl() {

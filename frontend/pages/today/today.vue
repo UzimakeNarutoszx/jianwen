@@ -275,6 +275,8 @@ export default {
     const player = this.$refs.todayAudio
     if (player && typeof player.enforceSilence === 'function') player.enforceSilence()
     if (player && typeof player.syncFromAudio === 'function') player.syncFromAudio()
+    // 朗读是异步生成的：回到前台时如果还没拿到清单，补一次（组件内 60 秒节流）。
+    if (player && typeof player.reloadManifest === 'function') player.reloadManifest()
     this.todayText = formatToday()
     this.darkMode = !!uni.getStorageSync('jianwen_dark_mode')
     this.fontSize = uni.getStorageSync('jianwen_font_size') || 'standard'
@@ -284,6 +286,9 @@ export default {
     applyTabBarTheme(this.darkMode)
   },
   onPullDownRefresh() {
+    // 用户主动下拉：文章和朗读清单一起重拉，避免文章更新了朗读还停在「生成中」。
+    const player = this.$refs.todayAudio
+    if (player && typeof player.reloadManifest === 'function') player.reloadManifest({ force: true })
     this.loadContent().finally(() => uni.stopPullDownRefresh())
   },
   // 页面隐藏/卸载时朗读必须停掉：子组件里的 onHide/onUnload 不会被 uni 调用到。
