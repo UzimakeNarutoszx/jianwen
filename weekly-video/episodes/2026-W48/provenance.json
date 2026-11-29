@@ -1,0 +1,38 @@
+{
+  "episode": "2026-W48",
+  "cutoff": "2026-11-29T11:30:00+08:00",
+  "basis": "本期内容来自站点公开文章 ai-daily-20261124-1、ai-daily-20261128-2、ai-daily-20261126-3，webpage/data/changelog.json，以及提交 35274dd、2044d36 与各自引用的中国政府网、国家统计局公开报道。只写截至采编时已经公开的事实。",
+  "records": [
+    "ai-daily-20261124-1",
+    "ai-daily-20261128-2",
+    "ai-daily-20261126-3",
+    "commit 35274dd",
+    "commit 2044d36",
+    "gov.cn 2026-11-23 一老一小方案",
+    "gov.cn 2026-11-27 工业企业利润",
+    "gov.cn 2026-11-25 中巴航天"
+  ],
+  "note": "见闻更新只写两处已经落在仓库里的修补：会话清理（App 端）与视频流水线的冒烟、发布包校验。养老托育方案的目标数字按方案原文写，不替地方补投入安排。",
+  "music": {
+    "title": "雨",
+    "artistTag": "昔日烬",
+    "rightsBasis": "User explicitly confirmed in this task on 2026-10-17 that 憩、柱、雨、岚、终 are their originals and authorized their use. See music-library.json. Earlier CLAUDE_HANDOFF.md entry 2026-10-11 also identifies 雨 as user-original. No public-domain or CC license claim.",
+    "sourceSnapshot": "music/雨.mp3",
+    "sourceSha256": "39e5ff4da91a1ae9f66dfbdb61ad204bbff3ffa56a25c1de97e98f5c515c01e8",
+    "narrationSha256": "92532ac97423283ed0c2f1f12a2062804a74b188d3fcbb7e54f28aeabc14b9ea",
+    "mix": {
+      "loopCrossfadeSeconds": 3,
+      "fadeInSeconds": 3,
+      "fadeOutSeconds": 5,
+      "musicTargetLUFS": -30,
+      "speechDucking": true,
+      "mixTargetLUFS": -16,
+      "mixTruePeakCeilingDb": -1.5
+    },
+    "output": {
+      "file": "soundtrack-a566ab0c58a4.m4a",
+      "sha256": "a566ab0c58a490a8a01a3e0b2cf6f76aa86cb5e75439b8599d2a601ce47af92e",
+      "credit": "原创配乐《雨》 · 昔日烬"
+    }
+  }
+}

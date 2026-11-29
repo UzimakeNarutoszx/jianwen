@@ -88,17 +88,41 @@ const IndexRail: React.FC<{active: string}> = ({active}) => (
 );
 
 /** 底部日刻度：11 月 16—22，这一条落在哪一天。 */
+const daysInMonth = (month: number, year: number) =>
+  [31, (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+
+/** 从 weekStart 推出这一周七天的月/日，跨月时写成 12/1。 */
+const weekDates = () => {
+  const [year, month, day] = episode.weekStart.split('-').map(Number);
+  const rows: {month: number; day: number}[] = [];
+  let m = month, d = day, y = year;
+  for (let i = 0; i < 7; i++) {
+    rows.push({month: m, day: d});
+    d += 1;
+    if (d > daysInMonth(m, y)) {
+      d = 1;
+      m += 1;
+      if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+    }
+  }
+  return {rows, crossesMonth: rows.some(row => row.month !== rows[0].month)};
+};
+
 const DayStrip: React.FC<{day?: string}> = ({day}) => {
   const frame = useCurrentFrame();
   const activeIndex = day ? days.indexOf(day) : -1;
+  const {rows, crossesMonth} = weekDates();
   return <div style={{display: 'flex', alignItems: 'flex-end', gap: 18, fontVariantNumeric: 'tabular-nums'}}>
-    <span style={{fontSize: 18, color: muted, letterSpacing: 1, paddingBottom: 2}}>11 月</span>
+    <span style={{fontSize: 18, color: muted, letterSpacing: 1, paddingBottom: 2}}>{rows[0].month} 月</span>
     {days.map((label, index) => {
       const on = index === activeIndex;
       const done = activeIndex < 0 || index <= activeIndex;
       const t = spring({frame: frame - 6 - index * 2, fps: 30, config: {stiffness: 1200, damping: 80}, durationInFrames: 14});
       return <div key={label} style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, opacity: t}}>
-        <span style={{fontSize: on ? 26 : 22, color: on ? seal : done ? ink : rule, fontWeight: on ? 600 : 400}}>{16 + index}</span>
+        <span style={{fontSize: on ? 26 : 22, color: on ? seal : done ? ink : rule, fontWeight: on ? 600 : 400}}>{crossesMonth ? `${rows[index].month}/${rows[index].day}` : rows[index].day}</span>
         <span style={{width: on ? 7 : 5, height: on ? 7 : 5, borderRadius: 4, background: on ? seal : done ? rule : 'transparent'}} />
         <span style={{fontSize: 14, color: on ? seal : muted}}>{label}</span>
       </div>;

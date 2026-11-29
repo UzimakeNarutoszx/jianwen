@@ -427,6 +427,82 @@
       "poster": "assets/weekly-video/2026-W47/cover.jpg",
       "captions": "assets/weekly-video/2026-W47/captions.vtt",
       "updatedAt": "2026-11-22T13:15:45.074701+08:00"
+    },
+    {
+      "id": "2026-W48",
+      "number": 7,
+      "title": "从一老一小，到第一位外籍航天员",
+      "description": "一篇关于一老一小服务方案的重点文章，两处见闻修补，以及本周的工业利润与空间站来客。",
+      "weekStart": "2026-11-23",
+      "weekEnd": "2026-11-29",
+      "cutoff": "2026-11-29T11:30:00+08:00",
+      "durationSeconds": 55.733333333333334,
+      "chapters": [
+        {
+          "title": "片头导读",
+          "seconds": 0.0
+        },
+        {
+          "title": "本周重点文章",
+          "seconds": 6.0
+        },
+        {
+          "title": "本周见闻更新",
+          "seconds": 17.866666666666667
+        },
+        {
+          "title": "大事总结",
+          "seconds": 26.633333333333333
+        },
+        {
+          "title": "片尾来源",
+          "seconds": 45.7
+        }
+      ],
+      "articles": [
+        {
+          "title": "一老一小服务方案公布：养老床位和托位怎么补",
+          "url": "jianwen/article.html?id=ai-daily-20261124-1",
+          "date": "2026-11-24"
+        }
+      ],
+      "sources": [
+        {
+          "title": "“一老一小”服务体系建设实施方案公布",
+          "url": "https://www.gov.cn/yaowen/liebiao/202611/content_7087067.htm",
+          "date": "2026-11-23"
+        },
+        {
+          "title": "2026年1—10月份全国规模以上工业企业利润增长16.0%",
+          "url": "https://www.gov.cn/yaowen/liebiao/202611/content_7087510.htm",
+          "date": "2026-11-27"
+        },
+        {
+          "title": "巴基斯坦航天员搭乘神舟飞船进入太空",
+          "url": "https://www.gov.cn/yaowen/liebiao/202611/content_7087291.htm",
+          "date": "2026-11-25"
+        },
+        {
+          "title": "见闻更新日志",
+          "url": "https://jianwen.xin/changelog.html",
+          "date": "2026-11-28"
+        },
+        {
+          "title": "提交 35274dd：每周视频渲染选项、冒烟与发布包",
+          "url": "https://github.com/UzimakeNarutoszx/jianwen/commit/35274dd",
+          "date": "2026-11-28"
+        }
+      ],
+      "durationTarget": {
+        "min": 50,
+        "max": 70
+      },
+      "music": "原创配乐《雨》 · 昔日烬",
+      "status": "published",
+      "publishedAt": "2026-11-29T12:05:21.015089+08:00",
+      "video": "assets/weekly-video/2026-W48/episode.mp4",
+      "poster": "assets/weekly-video/2026-W48/cover.jpg",
+      "captions": "assets/weekly-video/2026-W48/captions.vtt"
     }
   ],
   "upcoming": null
