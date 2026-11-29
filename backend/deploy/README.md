@@ -53,6 +53,30 @@ curl -fsS http://127.0.0.1:8000/health
 
 Nginx 日志：`/var/log/nginx/jianwen-access.log`、`/var/log/nginx/jianwen-error.log`。
 
+## 每日内容与朗读
+
+今日 5 篇由 `jianwen.service` 里的调度线程在内容日期 06:00 后生成。AI 输出必须正好 5 篇、每篇 3 段 160–300 字，引用只能来自当天或前一天的 gov.cn 素材；不通过会重试 3 轮，每轮把上一轮的具体失败原因（第几篇第几段几个字）回喂模型。
+
+3 轮都不通过时接口回退到上一天或种子池，于是「今天的文章都是之前的」；朗读脚本只接受当天日期的文章，回退期间会跳过全部文章，所以语音也空。手动重生成：
+
+```bash
+cd /opt/jianwen/backend
+# 打印当天集合每篇的引用日期与校验结果；默认按 06:00 换日规则取今天
+sudo -u jianwen env PYTHONPATH=/opt/jianwen/backend .venv/bin/python scripts/regenerate_daily_content.py
+# 指定日期 / 强制重做
+sudo -u jianwen env PYTHONPATH=/opt/jianwen/backend .venv/bin/python scripts/regenerate_daily_content.py --date 2026-11-29 --force
+```
+
+文章生成完再补当天朗读（5 篇 × 2 个声音，几分钟）：
+
+```bash
+TZ=Asia/Shanghai /opt/jianwen/tts/run.sh 2026-11-29
+tail -f /opt/jianwen/tts/logs/2026-11-29.log
+curl -s http://127.0.0.1:8000/api/v1/content/today/audio | head -c 400
+```
+
+`jianwen-tts.timer` 每天 06:20/07:00/08:00/09:00/09:30 各跑一次；当天还没有文章时脚本以退出码 2 结束，systemd 显示 failed，这是「等下一班」的正常状态。
+
 ## 数据与备份
 
 已导入 31 张表，验收时账号 2、文章 63、收藏 1、浏览历史 13、问问记录 44。正常后台任务可能继续更新文章等内容。

@@ -40,6 +40,9 @@ SOURCE_TIMEOUT_SECONDS = 10
 SCHEDULER_POLL_SECONDS = 60
 # 同一内容日期最多尝试生成 3 次，失败后不再无限重试（否则每 5 分钟打一次源站和 AI）。
 DAILY_REFRESH_MAX_ATTEMPTS = 3
+# 单次生成里向模型重试的次数。模型常在 160 字的段落下限上差几个字，
+# 把具体失败原因喂回去比重复一句「请检查」更管用。
+DAILY_ARTICLE_ATTEMPTS = 3
 # 重大会议抓取不需要每分钟一次，按小时节流即可。
 BREAKING_NEWS_REFRESH_MINUTES = 60
 SOURCE_LIST_URLS = (
@@ -338,10 +341,18 @@ def _generate_ai_articles(db: Session, content_date: date) -> list[ContentArticl
     context["official_materials"] = materials
     allowed_sources = {item["url"]: item for item in materials}
 
-    for attempt in range(2):
+    problems: list[str] = []
+    for attempt in range(DAILY_ARTICLE_ATTEMPTS):
         prompt = _daily_article_prompt(content_date)
         if attempt:
-            prompt += "\n\n上一次输出未通过硬性校验。请逐篇检查：正好 5 篇、每篇正好 3 段正文、每段以 190–210 字为最佳，至少 160 字且绝不能超过 300 字、至少点出一个现实难点或风险，且引用只能来自给定素材。"
+            # 把上一次的具体失败原因写成清单回喂，模型才知道是第几段少了几个字。
+            detail = "；".join(problems[:8]) or "未通过硬性校验"
+            prompt += (
+                "\n\n上一次输出未通过硬性校验，具体原因：" + detail +
+                "\n请只针对这些问题修正，然后重新输出完整 5 篇：正好 5 篇、每篇正好 3 段正文、"
+                "每段 160–300 字（190–210 字最佳）、后两段至少点出一个现实难点或风险，"
+                "引用只能来自给定素材。"
+            )
         try:
             result = ask_ai(prompt, context=context, max_tokens=10000)
         except TypeError:
@@ -353,16 +364,24 @@ def _generate_ai_articles(db: Session, content_date: date) -> list[ContentArticl
         try:
             payload = _extract_json_payload(result.text)
         except ValueError as exc:
+            problems = [f"输出不是合法 JSON：{exc}"]
             logger.warning("AI daily article payload invalid: %s", exc)
             continue
 
         records = payload.get("articles") if isinstance(payload, dict) else payload
         if not isinstance(records, list) or len(records) != DAILY_ARTICLE_COUNT:
-            logger.warning("AI daily article count invalid: expected %s", DAILY_ARTICLE_COUNT)
+            actual = len(records) if isinstance(records, list) else "非数组"
+            problems = [f"文章数需要正好 {DAILY_ARTICLE_COUNT} 篇，现在给出 {actual} 篇"]
+            logger.warning(
+                "AI daily article count invalid: expected %s; got %s", DAILY_ARTICLE_COUNT, actual
+            )
             continue
 
-        if not _article_set_is_valid(records, allowed_sources):
-            logger.warning("AI daily article payload failed content validation")
+        problems = _article_set_problems(records, allowed_sources)
+        if problems:
+            logger.warning(
+                "AI daily article payload failed content validation: %s", "；".join(problems[:10])
+            )
             continue
 
         articles: list[ContentArticle] = []
@@ -558,57 +577,78 @@ def _clean_sections(value: object) -> list[dict[str, str]]:
     return sections
 
 
-def _article_payload_is_valid(raw: object, allowed_sources: dict[str, dict[str, str]]) -> bool:
+def _article_payload_problems(raw: object, allowed_sources: dict[str, dict[str, str]]) -> list[str]:
+    """单篇文章 payload 不通过硬性校验的具体原因，空列表表示通过。
+
+    单独返回原因，生成失败时才能把「第几段几个字」这类信息喂回模型重试，
+    而不是只记一句「校验失败」。
+    """
     if not isinstance(raw, dict):
-        return False
+        return ["不是 JSON 对象"]
+    problems: list[str] = []
     if not _clean_text(raw.get("title"), 120) or not _clean_text(raw.get("desc") or raw.get("description"), 220):
-        return False
+        problems.append("缺少 title 或 desc")
     serialized = json.dumps(raw, ensure_ascii=False)
-    if any(phrase in serialized for phrase in PROHIBITED_CLICHES):
-        return False
+    cliches = [phrase for phrase in PROHIBITED_CLICHES if phrase in serialized]
+    if cliches:
+        problems.append("出现禁用套话：" + "、".join(cliches))
 
     relation_parts = [part.strip() for part in _clean_text(raw.get("relation"), 255).split("/") if part.strip()]
     if not 2 <= len(relation_parts) <= 4:
-        return False
+        problems.append(f"relation 需要 2–4 个对象，现在 {len(relation_parts)} 个")
 
     summary = _clean_string_list(raw.get("summary"), 3)
     if len(summary) != 3:
-        return False
+        problems.append(f"summary 需要正好 3 条，现在 {len(summary)} 条")
 
     sections = _clean_sections(raw.get("sections"))
     if len(sections) != ARTICLE_SECTION_COUNT:
-        return False
-    for section in sections:
-        paragraphs = [part.strip() for part in re.split(r"\n+", section["body"]) if part.strip()]
-        if len(paragraphs) != 1:
-            return False
-        character_count = _section_character_count(paragraphs[0])
-        if not MIN_SECTION_LENGTH <= character_count <= MAX_SECTION_LENGTH:
-            return False
+        problems.append(f"正文需要正好 {ARTICLE_SECTION_COUNT} 段，现在 {len(sections)} 段")
+    else:
+        for index, section in enumerate(sections, start=1):
+            paragraphs = [part.strip() for part in re.split(r"\n+", section["body"]) if part.strip()]
+            if len(paragraphs) != 1:
+                problems.append(f"第 {index} 段必须是一整段，现在被拆成 {len(paragraphs)} 段")
+                continue
+            character_count = _section_character_count(paragraphs[0])
+            if not MIN_SECTION_LENGTH <= character_count <= MAX_SECTION_LENGTH:
+                problems.append(
+                    f"第 {index} 段 {character_count} 字，硬性范围 {MIN_SECTION_LENGTH}–{MAX_SECTION_LENGTH} 字"
+                )
 
-    analytical_text = "".join(section["body"] for section in sections[1:])
-    if not any(marker in analytical_text for marker in TRADEOFF_MARKERS):
-        return False
+        analytical_text = "".join(section["body"] for section in sections[1:])
+        if not any(marker in analytical_text for marker in TRADEOFF_MARKERS):
+            problems.append("后两段没有点出现实难点或风险")
 
     references = raw.get("references")
     if not isinstance(references, list) or not references:
-        return False
-    for reference in references:
-        if not isinstance(reference, dict):
-            return False
-        material = allowed_sources.get(_clean_text(reference.get("url"), 500))
-        if material is None:
-            return False
-        if _clean_text(reference.get("date"), 40) != material["date"]:
-            return False
-        if _clean_text(reference.get("title"), 200) != material["title"]:
-            return False
-    return True
+        problems.append("references 缺失或不是数组")
+    else:
+        for reference in references:
+            if not isinstance(reference, dict):
+                problems.append("references 里有非对象条目")
+                continue
+            material = allowed_sources.get(_clean_text(reference.get("url"), 500))
+            if material is None:
+                problems.append("references 里出现素材之外的链接")
+                continue
+            if _clean_text(reference.get("date"), 40) != material["date"]:
+                problems.append("references 的 date 与素材不一致")
+            if _clean_text(reference.get("title"), 200) != material["title"]:
+                problems.append("references 的 title 与素材不一致")
+    return problems
 
 
-def _article_set_is_valid(records: list[object], allowed_sources: dict[str, dict[str, str]]) -> bool:
-    if not all(_article_payload_is_valid(raw, allowed_sources) for raw in records):
-        return False
+def _article_payload_is_valid(raw: object, allowed_sources: dict[str, dict[str, str]]) -> bool:
+    return not _article_payload_problems(raw, allowed_sources)
+
+
+def _article_set_problems(records: list[object], allowed_sources: dict[str, dict[str, str]]) -> list[str]:
+    problems: list[str] = []
+    for index, raw in enumerate(records, start=1):
+        problems.extend(
+            f"第 {index} 篇：{problem}" for problem in _article_payload_problems(raw, allowed_sources)
+        )
     typed_records = [raw for raw in records if isinstance(raw, dict)]
     titles = [_clean_text(raw.get("title"), 120) for raw in typed_records]
     relations = [_clean_text(raw.get("relation"), 255) for raw in typed_records]
@@ -616,7 +656,17 @@ def _article_set_is_valid(records: list[object], allowed_sources: dict[str, dict
         tuple(section["heading"] for section in _clean_sections(raw.get("sections")))
         for raw in typed_records
     ]
-    return len(set(titles)) == len(records) and len(set(relations)) == len(records) and len(set(reading_routes)) == len(records)
+    if len(set(titles)) != len(records):
+        problems.append("5 篇标题有重复")
+    if len(set(relations)) != len(records):
+        problems.append("5 篇 relation 有重复")
+    if len(set(reading_routes)) != len(records):
+        problems.append("5 篇的三段小标题组合有重复")
+    return problems
+
+
+def _article_set_is_valid(records: list[object], allowed_sources: dict[str, dict[str, str]]) -> bool:
+    return not _article_set_problems(records, allowed_sources)
 
 
 def _stored_article_is_valid(article: ContentArticle, content_date: date) -> bool:

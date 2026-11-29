@@ -76,6 +76,49 @@ class DailyArticleTests(unittest.TestCase):
         payload["sections"][2]["body"] = "政" * 300 + "但"
         self.assertFalse(daily_articles._article_payload_is_valid(payload, {source["url"]: source}))
 
+    def test_validation_problems_name_the_short_section_for_retry(self) -> None:
+        source = {
+            "title": "当日政策要闻",
+            "date": "2026-11-28",
+            "url": "https://www.gov.cn/example.htm",
+            "excerpt": "公开信息",
+        }
+        paragraph = "政" * 159 + "但"
+        payload = {
+            "title": "标题",
+            "desc": "这是一段事实摘要",
+            "relation": "旅游从业者 / 房车消费者",
+            "summary": ["事实一", "事实二", "事实三"],
+            "sections": [
+                {"heading": "核对发布内容", "body": paragraph},
+                {"heading": "梳理执行环节", "body": paragraph},
+                {"heading": "观察后续影响", "body": paragraph},
+            ],
+            "references": [{"title": source["title"], "date": source["date"], "url": source["url"]}],
+        }
+        allowed = {source["url"]: source}
+        self.assertEqual(daily_articles._article_payload_problems(payload, allowed), [])
+
+        # 2026-11-29 的真实失败：第 1 段只有 152 字，重试时必须把这句话喂回模型。
+        short_payload = {**payload, "sections": [dict(section) for section in payload["sections"]]}
+        short_payload["sections"][0]["body"] = "政" * 151 + "但"
+        problems = daily_articles._article_payload_problems(short_payload, allowed)
+        self.assertTrue(any("152 字" in problem for problem in problems), problems)
+        self.assertTrue(any("硬性范围 160–300 字" in problem for problem in problems), problems)
+
+        # 集合级校验：5 篇标题、relation、小标题组合都不能重复。
+        articles = []
+        for index in range(1, 6):
+            variant = {**payload, "sections": [dict(section) for section in payload["sections"]]}
+            variant["title"] = f"标题 {index}"
+            variant["relation"] = f"读者甲 / 读者乙 {index}"
+            for offset, section in enumerate(variant["sections"], start=1):
+                section["heading"] = f"{section['heading']} {index}-{offset}"
+            articles.append(variant)
+        self.assertEqual(daily_articles._article_set_problems(articles, allowed), [])
+        articles[4]["title"] = articles[0]["title"]
+        self.assertIn("5 篇标题有重复", daily_articles._article_set_problems(articles, allowed))
+
     def test_daily_prompt_limits_materials_to_today_and_previous_day(self) -> None:
         prompt = daily_articles._daily_article_prompt(date(2026, 9, 19))
 

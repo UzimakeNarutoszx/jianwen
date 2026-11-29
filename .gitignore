@@ -48,6 +48,9 @@ backups/
 Thumbs.db
 .idea/
 
+# HBuilderX local run metadata
+.hbuilderx/
+
 # Daily read-aloud audio and caches (generated locally, uploaded to server)
 tts-daily/out/
 
