@@ -9,15 +9,18 @@
 
 ## 当前版本
 
-当前发布版本 **1.1.4 / 114**（后台播放）。
+当前线上是**原生 1.1.11 / 121**，叠加**资源包 1.1.12 / 122**（2026-11-29：顶部状态栏白条、今日朗读补拉）。
 
-- 产物：`apk/jianwen-1.1.4.apk`（19,195,649 字节），发布在 `/downloads/` 下。
-- 版本清单：`webpage/downloads/latest.json`，决定 App 检查更新时看到什么。
+- 原生产物：`/downloads/jianwen-1.1.11.apk`（19,199,745 字节）；版本清单 `webpage/downloads/latest.json` 决定 App 检查更新时看到什么。
+- 资源包产物：`/downloads/jianwen-1.1.12.wgt`（1,179,205 字节，SHA-256 `70454d8e…`），`wgtVersionCode=122`、`wgtBaseVersionCode=121`，只推给原生 121 的用户。
+- 重新生成资源包：`cli publish app --type wgt --project <frontend绝对路径> --name jianwen-1.1.12.wgt --path <输出目录>`；HBuilderX 版本需与基座 SDK 一致（当前 5.34），否则 wgt 在手机上可能异常。
+- 热更新不换签名、不走云打包，装完自动重启；改动只限 JS/CSS/静态资源，碰原生能力或权限时必须出整包。
 
 关键约束：
 
 - `scripts/finalize-android.py` 会移除若干运行时权限，但**必须保留** `android.permission.REQUEST_INSTALL_PACKAGES`。缺这条权限时，应用内更新下载完成后无法唤起系统安装器，用户只看到「什么都没发生」。脚本里已有构建期断言，不要删。
-- `webpage/downloads/latest.json` 的 `wgtBaseVersionCode` 必须等于当前原生 `versionCode`；原生版本一升，旧资源包立即失效。同时 `utils/app-updater.js` 的 `NATIVE_VERSION_CODE` 与 `manifest.json` 的 `versionCode` 必须一起提升。
+- `webpage/downloads/latest.json` 的 `wgtBaseVersionCode` 必须等于已发布原生的 `versionCode`；原生版本一升，旧资源包立即失效。
+- 只发资源包时，`manifest.json` 的版本号可以高于原生（现为 1.1.12 / 122 对 1.1.11 / 121），但 `utils/app-updater.js` 的 `NATIVE_VERSION_CODE` 要跟**原生**版本走（当前 121）。下次出整包时，把 `manifest.json` 的版本、`NATIVE_VERSION_CODE`、`latest.json.versionCode` 一起对齐到 122。
 
 ## 当前打包状态
 
