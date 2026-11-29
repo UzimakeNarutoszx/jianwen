@@ -66,6 +66,25 @@ button::after {
 .page {
   padding-top: calc(96rpx + var(--status-bar-height));
 }
+
+/* 状态栏是沉浸式的（plus.statusbar.immersed: supportedDevice），页面往下滚时
+   正文会滑到时间、电量底下。这一层固定白条只盖住状态栏那一条，滚到顶的内容
+   停在白条下面，状态栏永远是一块干净的白底。 */
+.page::before {
+  content: '';
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--status-bar-height);
+  background: #FFFFFF;
+  pointer-events: none;
+}
+
+.page.dark-mode::before {
+  background: #0E1720;
+}
 /* #endif */
 
 .index-page,

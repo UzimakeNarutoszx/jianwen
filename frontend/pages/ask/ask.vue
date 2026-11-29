@@ -1133,12 +1133,12 @@ export default {
   left: 0;
   right: 0;
   height: var(--status-bar-height);
-  background: #F5F7F4;
+  background: #FFFFFF;
   pointer-events: none;
 }
 
 .dark-mode.ask-page::before {
-  background: #101820;
+  background: #0E1720;
 }
 /* #endif */
 
