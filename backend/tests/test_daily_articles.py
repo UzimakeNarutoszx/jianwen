@@ -188,6 +188,59 @@ class DailyArticleTests(unittest.TestCase):
         expected = [f"article-{((expected_offset + index) % 4) + 1}" for index in range(4)]
         self.assertEqual([article.article_id for article in articles], expected)
 
+    def test_daily_set_complete_requires_articles_from_the_content_date(self) -> None:
+        paragraph = "政" * 159 + "但"
+        selected_date = date(2026, 7, 3)
+        with self.Session() as db:
+            for index in range(1, 6):
+                db.add(
+                    ContentArticle(
+                        article_id=f"fresh-{index}",
+                        title=f"Fresh {index}",
+                        sections=[
+                            {"heading": "核对事实", "body": paragraph},
+                            {"heading": "梳理背景", "body": paragraph},
+                            {"heading": "观察影响", "body": paragraph},
+                        ],
+                        references=[
+                            {
+                                "title": "当日政策要闻",
+                                "date": selected_date.isoformat(),
+                                "url": "https://www.gov.cn/example.htm",
+                            }
+                        ],
+                    )
+                )
+                # 回退池里的旧文章：没有正文和引用，日期也不对。
+                db.add(ContentArticle(article_id=f"old-{index}", title=f"Old {index}"))
+            db.flush()
+            db.add_all(
+                [
+                    DailyArticleSet(content_date=selected_date, article_id=f"old-{index}", position=index)
+                    for index in range(1, 6)
+                ]
+            )
+            db.commit()
+
+            with patch.object(daily_articles, "SessionLocal", self.Session):
+                self.assertFalse(
+                    daily_articles.daily_set_is_complete(selected_date),
+                    "回退成旧文章时不能算完成，否则这一天不会再重试",
+                )
+
+            db.query(DailyArticleSet).delete()
+            db.flush()
+            db.add_all(
+                [
+                    DailyArticleSet(content_date=selected_date, article_id=f"fresh-{index}", position=index)
+                    for index in range(1, 6)
+                ]
+            )
+            db.commit()
+
+            with patch.object(daily_articles, "SessionLocal", self.Session):
+                self.assertTrue(daily_articles.daily_set_is_complete(selected_date))
+
     def test_scheduler_replaces_a_full_fallback_set(self) -> None:
         selected_date = date(2026, 7, 3)
         with self.Session() as db:
@@ -385,9 +438,28 @@ class SchedulerRetryTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
 
     def test_existing_complete_set_is_not_regenerated(self) -> None:
+        # 「完整」现在要求文章日期和校验都过，不能再靠 5 行空壳文章蒙过去。
+        paragraph = "政" * 159 + "但"
         with self.Session() as db:
             for index in range(1, 6):
-                db.add(ContentArticle(article_id=f"stored-{index}", title=f"Stored {index}"))
+                db.add(
+                    ContentArticle(
+                        article_id=f"stored-{index}",
+                        title=f"Stored {index}",
+                        sections=[
+                            {"heading": "核对事实", "body": paragraph},
+                            {"heading": "梳理背景", "body": paragraph},
+                            {"heading": "观察影响", "body": paragraph},
+                        ],
+                        references=[
+                            {
+                                "title": "当日政策要闻",
+                                "date": "2026-07-03",
+                                "url": "https://www.gov.cn/example.htm",
+                            }
+                        ],
+                    )
+                )
             db.flush()
             db.add_all(
                 [

@@ -205,10 +205,17 @@ def scheduled_daily_article_refresh() -> bool:
 
 
 def daily_set_is_complete(content_date: date) -> bool:
-    """当日已经存下一整组文章时不再重抓，避免白天中途把当天文章换掉。"""
+    """当日已经存下一整组「日期正确且校验通过」的文章时不再重抓。
+
+    只数行数不够：生成失败时写入的是种子池里的旧文章，行数同样是 5，
+    会把调度线程钉死一整天（2026-11-29 就是这样）。旧日期的文章要继续重试。
+    """
     try:
         with SessionLocal() as db:
-            return len(_daily_articles_for_date(db, content_date)) >= DAILY_ARTICLE_COUNT
+            articles = _daily_articles_for_date(db, content_date)
+            return len(articles) >= DAILY_ARTICLE_COUNT and all(
+                _stored_article_is_valid(article, content_date) for article in articles
+            )
     except Exception:
         # 查不出来就当作没存好，让正常的生成流程去处理。
         logger.exception("Failed to check the daily article set for %s", content_date)
