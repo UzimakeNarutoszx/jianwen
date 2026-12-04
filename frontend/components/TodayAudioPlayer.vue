@@ -1172,6 +1172,9 @@ export default {
 }
 
 .audio-cache-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
   margin: 0;
   padding: 0 22rpx;
@@ -1183,6 +1186,7 @@ export default {
   color: #1F5F7A;
   font-size: 23rpx;
   line-height: 1;
+  white-space: nowrap;
   transition: background 140ms ease, box-shadow 140ms ease;
 }
 

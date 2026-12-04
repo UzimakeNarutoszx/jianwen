@@ -51,6 +51,9 @@ test('五行布局：标题独立、声音独占一行、控制行居中、进�
   assert.match(style, /\.audio-slider \{[^}]*width: 100%/, '进度条独占一行占满宽度')
   assert.match(style, /\.audio-title \{[^}]*line-clamp: 2/, '标题最多两行')
   assert.match(style, /\.audio-title \{[^}]*text-wrap: pretty/, '标题换行用 pretty')
+  assert.match(style, /\.audio-cache-action \{[^}]*display:\s*inline-flex/, '缓存按钮用 inline-flex，避免 uni-button 默认 block 导致文字贴顶')
+  assert.match(style, /\.audio-cache-action \{[^}]*align-items:\s*center/, '缓存按钮文字垂直居中')
+  assert.match(style, /\.audio-cache-action \{[^}]*justify-content:\s*center/, '缓存按钮文字水平居中')
 })
 
 test('UI 基线：无纯黑、无动态数字抖动、图标统一下移、暗色字重降 40%', () => {
