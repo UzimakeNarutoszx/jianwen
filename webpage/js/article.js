@@ -15,12 +15,13 @@
   // 返回入口按来源页决定：只认白名单值，其他值（或缺少参数）一律回今日页。
   function resolveBackTarget() {
     const from = searchParams.get('from')
-    if (from === 'discover') return { href: 'discover.html?v=20261031-1', label: '← 返回发现', fallback: '返回发现页重新选择。' }
+    const version = encodeURIComponent(window.jianwenSite?.SITE_VERSION || '20261205-4')
+    if (from === 'discover') return { href: `discover.html?v=${version}`, label: '← 返回发现', fallback: '返回发现页重新选择。' }
     if (from === 'category') {
       const name = (searchParams.get('name') || '').trim()
       if (!name) return null
       return {
-        href: `category.html?name=${encodeURIComponent(name)}&v=20261031-1`,
+        href: `category.html?name=${encodeURIComponent(name)}&v=${version}`,
         label: `← 返回${name}`,
         fallback: `返回「${name}」重新选择。`
       }
@@ -68,7 +69,7 @@
     if (!timeline.length) timeline.push('先读事实', '再看影响', '最后核对来源')
     return `<div class="insight-grid">
       <section class="article-card"><div class="module-head"><h2>影响范围</h2></div><div class="impact-tags">${impacts.map(item => `<span class="impact-tag">${escapeHtml(item)}</span>`).join('')}</div></section>
-      <section class="article-card"><div class="module-head"><h2>阅读路线</h2></div><ol class="article-timeline">${timeline.map((item, index) => `<li class="timeline-step"><span class="timeline-marker">${index + 1}</span><span>${item}</span></li>`).join('')}</ol></section>
+      <section class="article-card"><div class="module-head"><h2>阅读路线</h2></div><ol class="article-timeline">${timeline.map((item, index) => `<li class="timeline-step"><span class="timeline-marker">${index + 1}</span><span>${escapeHtml(item)}</span></li>`).join('')}</ol></section>
     </div>`
   }
 

@@ -322,6 +322,9 @@ export default {
 }
 
 .filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
   min-height: 62rpx;
   padding: 0 28rpx;
@@ -330,6 +333,7 @@ export default {
   background: rgba(255,255,255,0.66);
   color: #5C6873;
   font-size: 25rpx;
+  line-height: 1;
   font-weight: 800;
 }
 
@@ -484,6 +488,10 @@ export default {
 .dark-mode .filter-pill {
   border-color: rgba(126,184,209,0.16);
   background: rgba(23,35,49,0.72);
+}
+
+.dark-mode .sync-badge {
+  color: #7EB8D1;
 }
 
 .dark-mode .stat-value,

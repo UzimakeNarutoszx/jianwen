@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI 问问 · 见闻</title>
-  <link rel="stylesheet" href="../css/site.css?v=20261122-3">
-  <link rel="stylesheet" href="../css/pages/jianwen-ask.css?v=20261114-3">
+  <link rel="stylesheet" href="../css/site.css?v=20261205-4">
+  <link rel="stylesheet" href="../css/pages/jianwen-ask.css?v=20261205-4">
 
-  <link rel="stylesheet" href="../css/ask.css?v=20261122-3">
-<link rel="stylesheet" href="../css/editorial.css?v=20261122-3">
+  <link rel="stylesheet" href="../css/ask.css?v=20261205-4">
+<link rel="stylesheet" href="../css/editorial.css?v=20261205-4">
 <link rel="icon" href="../assets/agents-96.png?v=agents-1" type="image/png">
 <style>
   /* 回答下方的“依据”列表：每条都可点击跳到文章详情。 */
@@ -138,7 +138,7 @@
     </section>
     <form id="ask-form" class="ask-dock" novalidate>
       <span id="ai-quota-dock" class="ai-quota-dock" role="status" aria-live="polite">今日剩余额度：加载中</span>
-      <input id="ask-input" aria-label="你的问题" required maxlength="4000" autocomplete="off" placeholder="例如：这件事和我有什么关系？">
+      <input id="ask-input" aria-label="你的问题" required maxlength="2000" autocomplete="off" placeholder="例如：这件事和我有什么关系？">
       <button id="ask-stop" class="ask-stop" type="button" hidden>停止生成</button>
       <button id="ask-submit" class="button button-primary" type="submit">开始提问 <span class="icon" aria-hidden="true">→</span></button>
     </form>
@@ -147,9 +147,9 @@
     <p class="ask-note">提交问题即表示你理解：AI 回答可能不完整，应以原始资料和权威渠道为准。</p>
   </main>
   <footer data-site-footer></footer>
-  <script src="../js/site.js?v=20261122-3"></script>
-  <script src="../js/api-browser.js?v=20261122-3"></script>
-  <script src="../js/ask.js?v=20261122-3"></script>
+  <script src="../js/site.js?v=20261205-4"></script>
+  <script src="../js/api-browser.js?v=20261205-4"></script>
+  <script src="../js/ask.js?v=20261205-4"></script>
   <script>
     /* 引用来源：流式接口只返回纯文本，回答接收完后用最终文本回查一次，
        在回答卡片下方渲染可点击的“依据”。没有引用或解析失败就不显示。 */

@@ -148,5 +148,8 @@ export default {
 .report-meta { display: block; font-size: .86em; color: var(--muted); line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* 折叠：grid-template-rows 0fr ↔ 1fr，内容常驻 DOM，无需 max-height。 */
 .report-export { padding: 0 30rpx 32rpx; }.export-button { background: #28645e; color: #fff; border-radius: 14rpx; font-size: 1em; }.export-button[disabled] { opacity: .5; background: #28645e; color: #fff; }.export-error { display: block; color: #b65d52; font-size: .9em; line-height: 1.8; margin-top: 20rpx; }.export-result { margin-top: 20rpx; }
+.data-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 56rpx; padding: 0 22rpx; border-radius: 999rpx; border: 0; background: rgba(31, 95, 122, 0.08); color: #1F5F7A; font-size: 24rpx; line-height: 1; }
+.data-toggle::after { border: 0; }
+.report-dark .data-toggle { background: rgba(126, 184, 209, 0.14); color: #E4EFF5; }
 .export-canvas { position: fixed; left: 0; top: 0; opacity: 0; pointer-events: none; z-index: -1; }
 </style>

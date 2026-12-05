@@ -247,7 +247,8 @@ export default {
       bottomScrollTimer: null,
       activeNavId: null,
       navLockUntil: 0,
-      navScrollTimer: null
+      navScrollTimer: null,
+      loginRedirectTimer: null
     }
   },
   computed: {
@@ -292,6 +293,7 @@ export default {
     this.clearStreamRenderTimer()
     this.clearTypeTimer()
     this.clearBottomScrollTimer()
+    this.clearLoginRedirectTimer()
   },
   onUnload() {
     saveAskSession({ messages: this.messages, linkedArticle: this.linkedArticle })
@@ -299,6 +301,7 @@ export default {
     this.clearStreamRenderTimer()
     this.clearTypeTimer()
     this.clearBottomScrollTimer()
+    this.clearLoginRedirectTimer()
     this.abortStream()
     clearTimeout(this.navScrollTimer)
     this.navScrollTimer = null
@@ -341,10 +344,16 @@ export default {
         this.quotaRemaining = 0
       }
     },
+    clearLoginRedirectTimer() {
+      clearTimeout(this.loginRedirectTimer)
+      this.loginRedirectTimer = null
+    },
     ensureLoggedIn() {
       if (uni.getStorageSync('jianwen_auth_token')) return true
       uni.showToast({ title: '请先登录后使用 AI 问问', icon: 'none' })
-      setTimeout(() => {
+      this.clearLoginRedirectTimer()
+      this.loginRedirectTimer = setTimeout(() => {
+        this.loginRedirectTimer = null
         uni.navigateTo({ url: '/pages/auth/login' })
       }, 400)
       return false
@@ -410,6 +419,7 @@ export default {
       }
     },
     async sendMessage() {
+      if (this.sending) return
       if (!this.ensureLoggedIn()) return
       const text = this.draft.trim()
       if (!text) {
@@ -760,14 +770,30 @@ export default {
     // 从文章页返回后，若上一条回答的引用还没拿到（或上次没保存），补拉一次。
     backfillCitations() {
       if (!this.citationTried) this.citationTried = new Set()
-      const assistant = [...this.messages].reverse().find(item => item
-        && item.role === 'assistant'
-        && item.text
-        && item.text !== '正在思考…'
-        && !item.streaming
-        && (!Array.isArray(item.citations) || !item.citations.length))
-      if (!assistant || this.citationTried.has(assistant.id)) return
-      const user = [...this.messages].reverse().find(item => item && item.role === 'user' && item.id < assistant.id)
+      let assistantIndex = -1
+      for (let i = this.messages.length - 1; i >= 0; i--) {
+        const item = this.messages[i]
+        if (item
+          && item.role === 'assistant'
+          && item.text
+          && item.text !== '正在思考…'
+          && !item.streaming
+          && (!Array.isArray(item.citations) || !item.citations.length)) {
+          assistantIndex = i
+          break
+        }
+      }
+      if (assistantIndex === -1) return
+      const assistant = this.messages[assistantIndex]
+      if (this.citationTried.has(assistant.id)) return
+      let user = null
+      for (let i = assistantIndex - 1; i >= 0; i--) {
+        const item = this.messages[i]
+        if (item && item.role === 'user') {
+          user = item
+          break
+        }
+      }
       if (!user || !user.text) return
       this.citationTried.add(assistant.id)
       const articleId = this.linkedArticle && this.linkedArticle.articleId

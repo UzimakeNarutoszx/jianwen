@@ -217,6 +217,7 @@ export default {
     this.userPaused = false
     this.keepAlive = null
     this.resumeTimer = null
+    this.playRetryTimer = null
     this.lastResumeSave = 0
     // 不依赖条件编译：App 端有 plus.runtime，H5 端没有。
     try { this.isApp = typeof plus !== 'undefined' && !!plus.runtime } catch (error) { this.isApp = false }
@@ -235,6 +236,13 @@ export default {
     this.loadManifest()
     // 后台音频是原生单例：升级/重启后可能带着上次的播放状态，先压住。
     if (this.isApp) { setTimeout(() => this.enforceSilence(), 300); setTimeout(() => this.enforceSilence(), 1200) }
+  },
+  beforeUnmount() {
+    clearTimeout(this.playRetryTimer)
+    this.playRetryTimer = null
+    this.stopWatchdog()
+    this.stopKeepAlive()
+    this.releaseWakeLock()
   },
   methods: {
     loadManifest() {
@@ -890,7 +898,8 @@ export default {
       this.currentTime = 0
     },
     stopAudio() {
-      clearTimeout(this.playRetry)
+      clearTimeout(this.playRetryTimer)
+      this.playRetryTimer = null
       stopPlaybackService()
       this.shouldPlay = false
       this.userPaused = true

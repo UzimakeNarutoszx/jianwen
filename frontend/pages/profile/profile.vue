@@ -732,9 +732,13 @@ export default {
 }
 
 .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1rpx solid rgba(31,95,122,0.16);
   background: rgba(230,240,244,0.82);
   color: #1F5F7A;
+  line-height: 1;
 }
 
 .section-head {
@@ -1002,6 +1006,10 @@ export default {
 .dark-mode .text-button {
   border-color: rgba(126,184,209,0.16) !important;
   background: rgba(32,56,74,0.72) !important;
+}
+
+.dark-mode .text-button {
+  color: #7EB8D1;
 }
 
 .dark-mode .account-badge,

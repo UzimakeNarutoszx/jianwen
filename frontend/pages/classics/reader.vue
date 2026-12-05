@@ -202,16 +202,22 @@ export default {
           category: book.category,
           sourceOrg: book.sourceOrg,
           footer: '见闻经典文献'
-        },
-        {
-          key: 'intro',
-          type: 'intro',
-          label: '简介',
-          title: book.title,
-          paragraphs: splitText(`${book.description}\n\n来源：${book.sourceOrg}\n\n第一版提供目录摘要和权威阅读入口；后续补充全文后，会在本阅读器内直接展示正文。`, SUMMARY_LIMIT),
-          footer: '书籍简介'
         }
       ]
+
+      splitText(
+        `${book.description}\n\n来源：${book.sourceOrg}\n\n第一版提供目录摘要和权威阅读入口；后续补充全文后，会在本阅读器内直接展示正文。`,
+        SUMMARY_LIMIT
+      ).forEach((paragraph, index) => {
+        pages.push({
+          key: index === 0 ? 'intro' : `intro-${index}`,
+          type: 'intro',
+          label: index === 0 ? '简介' : '简介 续',
+          title: book.title,
+          paragraphs: [paragraph],
+          footer: '书籍简介'
+        })
+      })
 
       ;(book.chapters || []).forEach(chapter => {
         if (chapter.content) {
@@ -229,14 +235,16 @@ export default {
           return
         }
 
-        pages.push({
-          key: `chapter-${chapter.id}`,
-          type: 'chapter',
-          chapterId: `${chapter.id}`,
-          label: `第 ${chapter.chapterOrder} 章`,
-          title: chapter.title,
-          paragraphs: splitText(chapter.summary || '暂无章节摘要。', SUMMARY_LIMIT),
-          footer: '目录摘要'
+        splitText(chapter.summary || '暂无章节摘要。', SUMMARY_LIMIT).forEach((paragraph, index) => {
+          pages.push({
+            key: index === 0 ? `chapter-${chapter.id}` : `chapter-${chapter.id}-${index}`,
+            type: 'chapter',
+            chapterId: `${chapter.id}`,
+            label: index === 0 ? `第 ${chapter.chapterOrder} 章` : `第 ${chapter.chapterOrder} 章 续`,
+            title: chapter.title,
+            paragraphs: [paragraph],
+            footer: '目录摘要'
+          })
         })
       })
 

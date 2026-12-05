@@ -205,3 +205,76 @@ console.log('今日朗读：切换边界、声音回退、ready:false、进度�
   state = audio.createTodayAudioState(m, 'vivian')
   assert.equal(audio.continuousFor(state), null, '该声音没有连续音轨时回退逐篇')
 }
+
+// 连续音轨在 readyState < 1 时切篇：记录目标起点、timeupdate 不把 index 弹回 0、loadedmetadata 完成 seek。
+{
+  const vm = require('node:vm')
+  const source = fs.readFileSync(path.join(__dirname, '../js/today-audio.js'), 'utf8')
+  const listeners = {}
+  const makeEl = (tag) => ({
+    tag, value: '', textContent: '', innerHTML: '', disabled: false, hidden: false,
+    dataset: {}, attributes: {}, children: [], listeners: {},
+    readyState: 0, currentTime: 0, duration: 0, paused: true, seeking: false,
+    addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn) },
+    emit(type) { (this.listeners[type] || []).forEach(fn => fn({})) },
+    setAttribute(k, v) { this.attributes[k] = v },
+    getAttribute(k) { return this.attributes[k] ?? null },
+    removeAttribute(k) { delete this.attributes[k] },
+    replaceChildren(...c) { this.children = c },
+    play() { this.paused = false; return Promise.resolve() }
+  })
+  const elements = {}
+  const selectorMap = {}
+  const root = makeEl('section')
+  root.id = 'today-audio'
+  root.dispatchEvent = () => {}
+  root.querySelector = (sel) => {
+    if (!selectorMap[sel]) {
+      const m = sel.match(/data-el="([^"]+)"/) || sel.match(/data-act="([^"]+)"/)
+      selectorMap[sel] = makeEl(m ? m[1] : sel)
+    }
+    return selectorMap[sel]
+  }
+  const m = manifest({
+    continuous: {
+      jianwen: {
+        url: '/uploads/tts/2026-11-08/continuous-jianwen.mp3',
+        duration: 300,
+        segments: [
+          { article_id: 'a', start: 0, end: 182.4 },
+          { article_id: 'b', start: 183, end: 273 }
+        ]
+      }
+    }
+  })
+  const context = {
+    document: {
+      getElementById: id => id === 'today-audio' ? root : null,
+      createElement: tag => makeEl(tag)
+    },
+    window: {
+      jianwenApi: { baseUrl: () => 'http://127.0.0.1:8765', todayAudio: async () => m }
+    },
+    localStorage: { getItem: () => 'jianwen', setItem() {} },
+    CustomEvent: class { constructor(type, opts) { this.type = type; this.detail = opts?.detail } },
+    Promise, Number, String, Array, Object, Math, Boolean
+  }
+  vm.runInNewContext(source, context)
+  setImmediate(() => {
+    const media = root.querySelector('[data-el="audio"]')
+    const nextBtn = root.querySelector('[data-act="next"]')
+    const posEl = root.querySelector('[data-el="position"]')
+    assert.equal(posEl.textContent, '1')
+    nextBtn.emit('click')
+    assert.equal(posEl.textContent, '2', 'readyState < 1 切下一篇应立即推进到第 2 篇')
+    assert.equal(media.currentTime, 0, 'metadata 未就绪前暂未写入 media.currentTime')
+    media.emit('timeupdate')
+    assert.equal(posEl.textContent, '2', 'seek 完成前的 timeupdate 不应把位置弹回第 1 篇')
+    media.readyState = 1
+    media.duration = 300
+    media.emit('loadedmetadata')
+    assert.equal(media.currentTime, 183, 'loadedmetadata 应完成对 target.start 的 seek')
+    media.emit('timeupdate')
+    assert.equal(posEl.textContent, '2', 'seek 完成后保持在第 2 篇')
+  })
+}

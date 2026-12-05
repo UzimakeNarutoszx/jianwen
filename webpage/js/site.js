@@ -26,8 +26,11 @@ const jianwenPages = [
 
 const AUTH_TOKEN_KEY = 'jianwen_auth_token'
 const AUTH_USER_KEY = 'jianwen_auth_user'
-const SITE_VERSION = '20261122-3'
+const SITE_VERSION = '20261205-4'
 const BUILD_VERSION_KEY = 'jianwen_web_build_version'
+if (typeof window !== 'undefined') {
+  window.jianwenSite = Object.assign(window.jianwenSite || {}, { SITE_VERSION, versionedPage })
+}
 
 function versionedPage(href) {
   const [path, hash] = href.split('#')
@@ -161,10 +164,10 @@ window.addEventListener('pageshow', guardStaleWindow)
 stripHeadingPeriods(document)
 if (location.pathname.endsWith('/avatar.html')) {
   const apiScript = document.createElement('script')
-  apiScript.src = '/js/api-browser.js?v=20261122-3'
+  apiScript.src = `/js/api-browser.js?v=${SITE_VERSION}`
   apiScript.onload = () => {
     const chatScript = document.createElement('script')
-    chatScript.src = '/js/ajin-chat.js?v=20261122-3'
+    chatScript.src = `/js/ajin-chat.js?v=${SITE_VERSION}`
     document.body.appendChild(chatScript)
   }
   document.body.appendChild(apiScript)

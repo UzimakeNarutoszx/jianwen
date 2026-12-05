@@ -320,6 +320,7 @@
     }
     let state = withLoading(createTodayAudioState({ ready: false, voices: DEFAULT_VOICES, articles: [] }, readSavedVoice()), true)
     let userSeeking = false
+    let pendingContinuousSeek = null
     const listen = createListenTracker()
     // 听完一篇：广播给页面，由页面按已读处理（和打开文章详情等价）。
     const announceListened = article => {
@@ -373,7 +374,9 @@
     function syncProgress() {
       const media = audio()
       const known = Number.isFinite(media.duration) && media.duration > 0 ? media.duration : (currentTrack(state) || {}).duration || 0
-      const current = Number.isFinite(media.currentTime) ? media.currentTime : 0
+      const current = pendingContinuousSeek !== null
+        ? pendingContinuousSeek
+        : (Number.isFinite(media.currentTime) ? media.currentTime : 0)
       parts.current.textContent = formatTime(current)
       parts.duration.textContent = formatTime(known)
       parts.range.value = String(Math.round(progressRatio(current, known) * 1000))
@@ -386,16 +389,15 @@
       const continuous = continuousFor(state)
       if (continuous) {
         // 连续音轨按绝对秒数保留位置：不同声音的段边界只差零点几秒。
-        const at = keepRatio ? Math.min(Number(media.currentTime) || 0, continuous.duration - 0.5) : 0
+        const currentPos = pendingContinuousSeek !== null ? pendingContinuousSeek : (Number(media.currentTime) || 0)
+        const at = keepRatio ? Math.min(currentPos, continuous.duration - 0.5) : 0
+        pendingContinuousSeek = at > 0 ? at : null
         media.src = absoluteUrl(continuous.url)
-        if (at > 0) {
-          const seek = () => { try { media.currentTime = at } catch {} }
-          media.addEventListener('loadedmetadata', seek, { once: true })
-        }
         syncProgress()
         render()
         return
       }
+      pendingContinuousSeek = null
       const track = currentTrack(state)
       const ratio = keepRatio ? progressRatio(media.currentTime, media.duration) : 0
       if (!track || !track.url) {
@@ -426,12 +428,26 @@
       const media = audio()
       const continuous = continuousFor(state)
       if (!continuous) return false
-      const index = segmentIndexAt(continuous, media.currentTime)
+      let index
+      if (pendingContinuousSeek !== null) {
+        index = segmentIndexAt(continuous, pendingContinuousSeek)
+      } else if (media.readyState < 1) {
+        const activeId = (currentArticle() || {}).articleId
+        const found = continuous.segments.findIndex(item => item.articleId === activeId)
+        index = found >= 0 ? found : 0
+      } else {
+        index = segmentIndexAt(continuous, media.currentTime)
+      }
       const target = continuous.segments[index + delta]
       if (!target) return true
       const position = state.articles.findIndex(item => item.articleId === target.articleId)
       if (position >= 0) state = Object.assign({}, state, { index: position })
-      try { media.currentTime = target.start } catch {}
+      if (media.readyState < 1) {
+        pendingContinuousSeek = target.start
+      } else {
+        pendingContinuousSeek = null
+        try { media.currentTime = target.start } catch {}
+      }
       resetListenAnchor(listen)
       render()
       return true
@@ -480,7 +496,13 @@
     const commitSeek = () => {
       const media = audio()
       const known = Number.isFinite(media.duration) && media.duration > 0 ? media.duration : (currentTrack(state) || {}).duration || 0
-      try { media.currentTime = ratioToSeconds(Number(parts.range.value) / 1000, known) } catch {}
+      const targetSeconds = ratioToSeconds(Number(parts.range.value) / 1000, known)
+      if (continuousFor(state) && media.readyState < 1) {
+        pendingContinuousSeek = targetSeconds
+      } else {
+        pendingContinuousSeek = null
+        try { media.currentTime = targetSeconds } catch {}
+      }
       resetListenAnchor(listen)
       userSeeking = false
       syncProgress()
@@ -490,8 +512,17 @@
 
     const media = audio()
     const currentArticle = () => state.articles[state.index]
+    media.addEventListener('loadedmetadata', () => {
+      if (pendingContinuousSeek === null) return
+      const seekTo = pendingContinuousSeek
+      pendingContinuousSeek = null
+      try { media.currentTime = seekTo } catch {}
+      resetListenAnchor(listen)
+      syncProgress()
+    })
+    media.addEventListener('seeked', () => syncProgress())
     media.addEventListener('timeupdate', () => {
-      if (userSeeking) return
+      if (userSeeking || pendingContinuousSeek !== null || media.seeking) return
       const continuous = continuousFor(state)
       if (continuous) {
         const segment = continuous.segments[segmentIndexAt(continuous, media.currentTime)]

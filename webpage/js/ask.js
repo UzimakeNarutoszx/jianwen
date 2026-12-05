@@ -222,10 +222,20 @@
       if (data.welcome_message && !initialQuestion && !requestActive && !answerChanged) output.innerHTML = `<div class="answer-placeholder"><span class="icon" aria-hidden="true">✦</span><strong>${escapeHtml(data.welcome_message)}</strong><p>选择一个推荐问题，或在下方输入自己的问题。</p></div>`
     } catch { state.textContent = articleId ? '已带入文章上下文 · 推荐问题暂不可用' : '推荐问题暂时不可用，可直接提问' }
   }
+  function extractErrorMessage(data, statusCode) {
+    const detail = data?.detail
+    if (typeof detail === 'string' && detail) return detail
+    if (Array.isArray(detail) && detail.length) {
+      const first = detail[0]
+      if (typeof first === 'string' && first) return first
+      if (first && typeof first.msg === 'string' && first.msg) return first.msg
+    }
+    return `请求失败（${statusCode}），请稍后重试。`
+  }
   async function ask(question) {
     if (requestActive) return
     if (!question) { status.textContent = '请先输入一个问题。'; input.focus(); return }
-    if (question.length > 4000) { status.textContent = '请将问题控制在 4000 字以内。'; input.focus(); return }
+    if (question.length > 2000) { status.textContent = '请将问题控制在 2000 字以内。'; input.focus(); return }
     requestActive = true; answerChanged = true; lastQuestion = question; answer = ''; displayedAnswer = ''; displayedLength = 0; stopped = false; controller = new AbortController()
     streamEnded = false; resetStreamState(); cancelFrame(frameHandle); frameHandle = 0
     submit.disabled = true; input.readOnly = true; stop.hidden = false; actions.hidden = true; retry.hidden = true; copy.disabled = true; resetCopyButton()
@@ -236,7 +246,7 @@
     try {
       const token = window.getToken(); if (!token) throw new Error('登录已失效，请重新登录。')
       const response = await fetch(`${window.jianwenApi.baseUrl()}/api/v1/content/ask/stream`, { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${token}` }, body:JSON.stringify({ question, article_id:articleId }), signal:controller.signal })
-      if (!response.ok) { if (response.status === 401) window.clearSession(); const data = await response.json().catch(() => ({})); throw new Error(typeof data.detail === 'string' ? data.detail : `请求失败（${response.status}），请稍后重试。`) }
+      if (!response.ok) { if (response.status === 401) window.clearSession(); const data = await response.json().catch(() => ({})); throw new Error(extractErrorMessage(data, response.status)) }
       await consumeStream(response,updateAnswer,controller.signal)
       status.textContent = '回答接收完毕 · 请结合原始资料核对'; saveAnswer()
     } catch (error) {

@@ -64,7 +64,7 @@ export function handleUnauthorized() {
 export function buildFileUrl(path) {
   if (!path) return ''
   if (/^https?:\/\//.test(path)) return path
-  return `${getApiBaseUrl()}${path}`
+  return `${getApiBaseUrl().replace(/\/+$/, '')}/${String(path).replace(/^\/+/, '')}`
 }
 
 function normalizeApiError(detail) {
@@ -342,7 +342,8 @@ export function getRemoteTodayChecklist() {
       banners,
       totalCount: data.total_count || articles.length,
       readCount: data.read_count || articles.filter(item => item.viewed).length,
-      isComplete: !!data.is_complete
+      isComplete: !!data.is_complete,
+      streak_days: Number(data.streak_days) || 0
     }
   })
 }

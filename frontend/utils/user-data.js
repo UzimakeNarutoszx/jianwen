@@ -25,11 +25,18 @@ export function isArticleFavorite(id) {
   return getFavoriteIds().includes(id)
 }
 
-export function toggleArticleFavorite(id, article = {}) {
+export function setArticleFavorite(id, favorite) {
+  if (!id) return false
   const ids = getFavoriteIds()
-  const nextIds = ids.includes(id) ? ids.filter(item => item !== id) : [id].concat(ids)
+  const nextIds = favorite
+    ? (ids.includes(id) ? ids : [id].concat(ids))
+    : ids.filter(item => item !== id)
   writeArray(FAVORITE_KEY, nextIds)
-  return nextIds.includes(id)
+  return !!favorite
+}
+
+export function toggleArticleFavorite(id, article = {}) {
+  return setArticleFavorite(id, !isArticleFavorite(id))
 }
 
 export function getFavoriteArticles() {

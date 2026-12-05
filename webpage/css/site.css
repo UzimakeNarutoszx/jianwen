@@ -35,3 +35,4 @@
 .site-header,.site-footer,.page-shell{width:calc(100% - 48px);max-width:1180px}
 @media(max-width:620px){.site-header,.site-footer,.page-shell{width:calc(100% - 32px)}}
 .brand-mark{overflow:hidden}.brand-mark img{display:block;width:100%;height:100%;object-fit:cover}
+[hidden]{display:none!important}

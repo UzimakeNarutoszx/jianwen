@@ -51,6 +51,10 @@
 .ta-time{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;line-height:1.4}
 .today-audio audio{display:none}
 @media(prefers-color-scheme:dark){.today-audio{background:var(--surface-float,#1e2b26);box-shadow:0 2px 6px rgba(0,0,0,.16),0 18px 44px rgba(0,0,0,.2)}
+.daily-quote{background:var(--mist,#202f2a);border-color:var(--line)}
+.briefing-stat,.briefing-card{background:var(--glass,#202d29);border-color:var(--line)}
+.briefing-thumb{background:var(--mist,#202f2a)}
+.briefing-open{color:var(--surface-page,#182421)}
 .ta-title{font-weight:360}
 .ta-eyebrow,.ta-position,.ta-voice-label{font-weight:360}
 .ta-select-input{background:var(--surface-raised,#26342f);color:var(--ink);font-weight:300}

@@ -108,7 +108,7 @@
 <script>
 import { readingActivity, resumeReadingActivity } from '@/utils/reading-activity.js'
 import { deleteRemoteFavorite, getArticleDetail, getRemoteFavorite, saveRemoteFavorite, saveRemoteHistory } from '@/utils/api.js'
-import { addArticleHistory, isArticleFavorite, markArticleRead as markArticleReadRecord, toggleArticleFavorite } from '@/utils/user-data.js'
+import { addArticleHistory, isArticleFavorite, markArticleRead as markArticleReadRecord, setArticleFavorite } from '@/utils/user-data.js'
 
 const emptyArticle = {
   topic: '',
@@ -224,7 +224,8 @@ export default {
       }
     },
     toggleFavorite() {
-      this.isFavorite = toggleArticleFavorite(this.articleId, this.article)
+      const targetFavorite = !this.isFavorite
+      this.isFavorite = setArticleFavorite(this.articleId, targetFavorite)
       if (uni.getStorageSync('jianwen_auth_token')) {
         const action = this.isFavorite ? saveRemoteFavorite(this.articleId, this.article) : deleteRemoteFavorite(this.articleId)
         action.catch(() => {})
@@ -240,8 +241,8 @@ export default {
     async refreshFavoriteStatus() {
       if (!uni.getStorageSync('jianwen_auth_token')) return
       try {
-        const favorite = await getRemoteFavorite(this.articleId)
-        this.isFavorite = !!favorite
+        const favorite = !!(await getRemoteFavorite(this.articleId))
+        this.isFavorite = setArticleFavorite(this.articleId, favorite)
       } catch (error) {}
     },
     goBack() {
@@ -1018,5 +1019,9 @@ export default {
 .dark-mode .source-level.muted {
   background: rgba(187,141,45,0.14);
   color: #D4AA4E;
+}
+
+.dark-mode .ask-input {
+  color: #F4F7FA !important;
 }
 </style>

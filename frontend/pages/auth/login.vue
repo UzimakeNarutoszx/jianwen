@@ -596,12 +596,16 @@ export default {
 }
 
 .sms-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 176rpx;
   height: 62rpx;
   border-radius: 999rpx;
   background: rgba(31,95,122,0.1);
   color: #1F5F7A;
   font-size: 24rpx;
+  line-height: 1;
   font-weight: 900;
 }
 
@@ -737,7 +741,8 @@ export default {
   color: #B6C2CC;
 }
 
-.dark-mode .agree-link {
+.dark-mode .agree-link,
+.dark-mode .link-button {
   color: #7EB8D1;
 }
 

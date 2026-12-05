@@ -80,7 +80,8 @@
   function openReader(book) {
     if (!book || !book.book_id) return
     saveLastReadBook(book)
-    location.href = `reader.html?book=${encodeURIComponent(book.book_id)}&v=20261122-3`
+    const version = encodeURIComponent(window.jianwenSite?.SITE_VERSION || '20261205-4')
+    location.href = `reader.html?book=${encodeURIComponent(book.book_id)}&v=${version}`
   }
 
   function clampPos(pos) {

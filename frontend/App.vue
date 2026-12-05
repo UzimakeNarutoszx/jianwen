@@ -558,6 +558,10 @@ button.back-button::after {
   background: #172331 !important;
 }
 
+.dark-mode .ask-input {
+  color: #F4F7FA !important;
+}
+
 .dark-mode .topic-pill,
 .dark-mode .function-icon-wrap,
 .dark-mode .followup-chip,

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>每周视频 · 见闻</title>
-<meta http-equiv="refresh" content="0; url=jianwen/weekly.html#weekly-video">
-<script>location.replace('jianwen/weekly.html#weekly-video' + location.search.replace(/([?&])v=[^&]*&?/g, '$1').replace(/[?&]$/, ''))</script>
+<meta http-equiv="refresh" content="0; url=jianwen/weekly.html#video">
+<script>const q = new URLSearchParams(location.search); q.delete('v'); const s = q.toString(); location.replace('jianwen/weekly.html' + (s ? '?' + s : '') + '#video')</script>
 </head>
 <body>
-<p>每周视频已并入 <a href="jianwen/weekly.html#weekly-video">每周</a> 页面。</p>
+<p>每周视频已并入 <a href="jianwen/weekly.html#video">每周</a> 页面。</p>
 </body>
 </html>

@@ -13,4 +13,5 @@
 .changelog-month ul{margin:0;padding-left:20px;display:grid;gap:6px}
 .changelog-month li{line-height:1.65}
 .changelog-month [hidden]{display:none}
+@media(prefers-color-scheme:dark){.changelog-filters a[aria-current=page]{color:var(--surface-page,#182421)}}
 @media(max-width:760px){.changelog-month .timeline article{grid-template-columns:1fr;gap:6px}}

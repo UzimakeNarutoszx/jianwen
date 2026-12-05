@@ -125,6 +125,8 @@ export default {
       darkMode: false,
       fontSize: 'standard',
       articles: [],
+      searchTimer: null,
+      searchVersion: 0,
       hotKeywords: ['党和国家', '共产党', '时政大事', '就业', '住房', '科技', '医保', '消费', '城市生活'],
       fallbackKeywords: ['就业', '住房', '医保']
     }
@@ -170,11 +172,19 @@ export default {
     this.loadArticles()
     applyTabBarTheme(this.darkMode)
   },
+  onUnload() {
+    clearTimeout(this.searchTimer)
+    this.searchTimer = null
+  },
   methods: {
     async loadArticles() {
+      const version = ++this.searchVersion
       try {
-        this.articles = await getArticleList({ q: this.keyword.trim() })
+        const list = await getArticleList({ q: this.keyword.trim() })
+        if (version !== this.searchVersion) return
+        this.articles = list
       } catch (error) {
+        if (version !== this.searchVersion) return
         uni.showToast({ title: error.message || '搜索内容加载失败', icon: 'none' })
       }
     },
@@ -220,7 +230,12 @@ export default {
       uni.switchTab({ url: '/pages/discover/discover' })
     },
     goBack() {
-      uni.navigateBack()
+      const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+      if (pages.length > 1) {
+        uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/discover/discover' }) })
+        return
+      }
+      uni.switchTab({ url: '/pages/discover/discover' })
     }
   }
 }
@@ -745,5 +760,9 @@ export default {
 .dark-mode .highlight-text {
   background: rgba(212,170,78,0.16);
   color: #D4AA4E;
+}
+
+.dark-mode .search-input {
+  color: #F4F7FA !important;
 }
 </style>

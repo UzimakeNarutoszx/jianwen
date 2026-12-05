@@ -12,8 +12,17 @@
   }
   // 与文章列表共用后端压缩封面。
   function imageUrl(value) {
-    const name = String(value || '/static/images/共产党.jpg').split('/').pop()
-    return window.jianwenApi.baseUrl() + '/static/images/' + encodeURIComponent(name)
+    const raw = String(value || '/static/images/共产党.jpg').trim()
+    if (/^https?:\/\//i.test(raw)) return raw
+    if (!raw.startsWith('/static/images/')) return ''
+    try {
+      const parts = raw
+        .slice('/static/images/'.length)
+        .split('/')
+        .filter(p => p && p !== '.' && p !== '..')
+        .map(p => encodeURIComponent(decodeURIComponent(p)))
+      return parts.length ? `${window.jianwenApi.baseUrl()}/static/images/${parts.join('/')}` : ''
+    } catch { return '' }
   }
   function dateRange(item) {
     if (item.start_date && item.end_date && item.start_date !== item.end_date) return `${item.start_date} 至 ${item.end_date}`
