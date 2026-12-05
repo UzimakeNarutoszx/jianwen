@@ -88,9 +88,9 @@
 .shelf-viewport{
   position: relative;
   width: 100%;
-  height: 448px;
+  height: 460px;
   perspective: 1550px;
-  perspective-origin: 50% 44%;
+  perspective-origin: 50% 50%;
   overflow: hidden;
   cursor: grab;
   touch-action: pan-y;
@@ -106,7 +106,7 @@
   position: absolute;
   left: 6%;
   right: 6%;
-  bottom: 48px;
+  bottom: 34px;
   height: 18px;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(34, 31, 26, .06) 0%, rgba(34, 31, 26, .01) 100%);
@@ -124,10 +124,11 @@
 .shelf-book{
   position: absolute;
   left: 50%;
-  bottom: 64px;
+  top: 50%;
   width: var(--book-w);
   height: var(--book-h);
   margin-left: calc(var(--book-w) / -2);
+  margin-top: calc(var(--book-h) / -2);
   padding: 0;
   border: 0;
   background: transparent;
@@ -452,11 +453,8 @@ body .shelf-range:focus-visible{
   .shelf-viewport{
     height: 360px;
   }
-  .shelf-book{
-    bottom: 50px;
-  }
   .shelf-plinth{
-    bottom: 36px;
+    bottom: 28px;
   }
   .shelf-active-title{
     font-size: 18px;
