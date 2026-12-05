@@ -123,6 +123,7 @@
 
 .shelf-book{
   position: absolute;
+  display: block;
   left: 50%;
   top: 50%;
   width: var(--book-w);
@@ -163,6 +164,7 @@ body .shelf-page .shelf-book:focus-visible .shelf-book-box{
 
 .shelf-book-box{
   position: relative;
+  display: block;
   width: var(--book-w);
   height: var(--book-h);
   transform-style: preserve-3d;
