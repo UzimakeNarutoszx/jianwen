@@ -716,11 +716,19 @@ def list_articles(
     q: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> list[ContentArticleListResponse]:
+    keyword = q.strip() if q else ""
+    if not category and not keyword:
+        # 搜索页空关键词时的默认「推荐文章」：与发现页「最近更新」同口径（近 7 天每日精选 1 篇）。
+        recommended = _discover_updates(db)
+        if recommended:
+            return [_article_list_response(article) for article in recommended]
+        fallback = db.query(ContentArticle).order_by(ContentArticle.sort_order, ContentArticle.id).limit(7).all()
+        return [_article_list_response(article) for article in fallback]
+
     query = db.query(ContentArticle)
     if category:
         query = query.filter(ContentArticle.category == category)
-    if q:
-        keyword = q.strip()
+    if keyword:
         query = query.filter(
             or_(
                 ContentArticle.category.contains(keyword, autoescape=True),
