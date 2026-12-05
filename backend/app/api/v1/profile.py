@@ -38,6 +38,19 @@ logger = logging.getLogger(__name__)
 ALLOWED_AVATAR_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
+@router.get("/reading-positions", response_model=list[ReadingPositionResponse])
+def list_reading_positions(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[UserReadingPosition]:
+    return (
+        db.query(UserReadingPosition)
+        .filter(UserReadingPosition.user_id == current_user.id)
+        .order_by(desc(UserReadingPosition.updated_at), desc(UserReadingPosition.id))
+        .all()
+    )
+
+
 @router.get("/reading-positions/{book_id}", response_model=ReadingPositionResponse | None)
 def get_reading_position(
     book_id: str,
@@ -130,9 +143,12 @@ def _apply_article_payload(record: UserFavoriteArticle | UserBrowsingHistory, pa
 
 def _clean_topics(topics: list[str]) -> list[str]:
     cleaned = []
+    seen_folded: set[str] = set()
     for topic in topics:
         value = topic.strip()[:64]
-        if value and value not in cleaned:
+        folded = value.casefold()
+        if value and folded not in seen_folded:
+            seen_folded.add(folded)
             cleaned.append(value)
     return cleaned
 

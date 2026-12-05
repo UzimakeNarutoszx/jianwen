@@ -80,7 +80,7 @@ function readAuthUser() {
 
 function isJianwenCurrent(key, current) {
   if (key === 'today') return ['index.html', 'article.html'].includes(current)
-  if (key === 'discover') return ['discover.html', 'reader.html', 'category.html'].includes(current)
+  if (key === 'discover') return ['discover.html', 'reader.html', 'category.html', 'shelf.html'].includes(current)
   if (key === 'weekly') return current === 'weekly.html'
   if (key === 'ask') return current === 'ask.html'
   if (key === 'account') return ['login.html', 'profile.html'].includes(current)
@@ -161,10 +161,10 @@ window.addEventListener('pageshow', guardStaleWindow)
 stripHeadingPeriods(document)
 if (location.pathname.endsWith('/avatar.html')) {
   const apiScript = document.createElement('script')
-  apiScript.src = 'js/api-browser.js?v=20261122-3'
+  apiScript.src = '/js/api-browser.js?v=20261122-3'
   apiScript.onload = () => {
     const chatScript = document.createElement('script')
-    chatScript.src = 'js/ajin-chat.js?v=20261122-3'
+    chatScript.src = '/js/ajin-chat.js?v=20261122-3'
     document.body.appendChild(chatScript)
   }
   document.body.appendChild(apiScript)

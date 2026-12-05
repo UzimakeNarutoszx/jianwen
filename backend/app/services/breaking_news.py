@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from html import unescape
 from html.parser import HTMLParser
 import hashlib
+import http.client
 import json
 import logging
 import re
@@ -441,12 +442,20 @@ def parse_time(value: object) -> datetime | None:
         return None
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError(f"URL redirect rejected ({code})")
+
+
 def _fetch(source_name: str, url: str) -> str:
     """只在后台线程调用；域名不在白名单内直接拒绝，不做重定向跟随。"""
     if not allowed_url(url, source_name):
         raise ValueError("URL outside the official whitelist")
     context = ssl.create_default_context(cafile=certifi.where()) if certifi else ssl.create_default_context()
-    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context))
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=context),
+        _NoRedirectHandler(),
+    )
     request = urllib.request.Request(url, headers={"User-Agent": "Jianwen/1.0"})
     with opener.open(request, timeout=settings.BREAKING_NEWS_TIMEOUT_SECONDS) as response:
         data = response.read(MAX_RESPONSE_BYTES + 1)
@@ -558,7 +567,7 @@ def fetch_confirmed_events(now: datetime | None = None) -> list[dict]:
             continue
         try:
             entries = parse_index(source_name, index_url, kind, _fetch(source_name, index_url))
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, http.client.HTTPException) as exc:
             logger.warning("Breaking-news index unavailable (%s): %s", source_name, exc)
             continue
 
@@ -578,7 +587,7 @@ def fetch_confirmed_events(now: datetime | None = None) -> list[dict]:
         for entry in candidates[:MAX_ARTICLE_FETCHES]:
             try:
                 article = parse_article(entry, _fetch(source_name, entry["url"]))
-            except (OSError, ValueError) as exc:
+            except (OSError, ValueError, http.client.HTTPException) as exc:
                 logger.warning("Breaking-news article unavailable (%s): %s", entry["url"], exc)
                 continue
             if article is not None:

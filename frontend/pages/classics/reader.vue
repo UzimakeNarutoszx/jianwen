@@ -82,10 +82,12 @@
 
 <script>
 import { readingActivity, resumeReadingActivity } from '@/utils/reading-activity.js'
-import { getClassicBookChapter, getClassicBookDetail } from '@/utils/api.js'
+import { getAuthToken, getClassicBookChapter, getClassicBookDetail, getReadingPosition, saveReadingPosition } from '@/utils/api.js'
+import { saveLocalLastRead } from '@/utils/bookshelf-state.js'
 
 const BODY_LIMIT = 210
 const SUMMARY_LIMIT = 260
+const REMOTE_SYNC_DELAY_MS = 800
 
 function normalizeParagraphs(text) {
   if (!text) return []
@@ -143,12 +145,12 @@ export default {
   onHide() {
     this._readingVisible = false
     readingActivity.clear()
-    this.saveReadingPosition()
+    this.saveReadingPosition({ immediate: true })
   },
   onUnload() {
     this._readingVisible = false
     readingActivity.clear()
-    this.saveReadingPosition()
+    this.saveReadingPosition({ immediate: true })
   },
   onShow() {
     this._readingVisible = true
@@ -170,11 +172,18 @@ export default {
     async loadBook() {
       this.loading = true
       try {
-        this.book = await getClassicBookDetail(this.bookId)
+        const [book, remotePos] = await Promise.all([
+          getClassicBookDetail(this.bookId),
+          !this.chapterId && getAuthToken()
+            ? getReadingPosition(this.bookId).catch(() => null)
+            : Promise.resolve(null)
+        ])
+        this.book = book
+        saveLocalLastRead(this.bookId, this.book?.title || '')
         this.pages = this.buildPages(this.book)
-        this.currentPage = this.initialPageIndex()
+        this.currentPage = this.initialPageIndex(remotePos)
         this.syncReadingActivity()
-        this.saveReadingPosition()
+        this.saveReadingPosition({ syncRemote: false })
         this.loadChapterForCurrentPage()
       } catch (error) {
         uni.showToast({ title: error.message || '电子书加载失败', icon: 'none' })
@@ -233,12 +242,25 @@ export default {
 
       return pages
     },
-    initialPageIndex() {
+    initialPageIndex(remotePos = null) {
       if (this.chapterId) {
         const index = this.pages.findIndex(page => page.chapterId === this.chapterId)
         return index >= 0 ? index : 0
       }
       const saved = this.getSavedReadingPosition()
+      const savedTs = saved && Number.isFinite(Number(saved.updatedAt)) ? Number(saved.updatedAt) : 0
+      const remoteTs = remotePos && Number.isFinite(Number(remotePos.updatedAt)) ? Number(remotePos.updatedAt) : 0
+      if (remotePos && remotePos.chapterId && (!saved || remoteTs > savedTs)) {
+        const chapterIdStr = String(remotePos.chapterId)
+        const chapterPages = this.pages.filter(page => page.chapterId === chapterIdStr)
+        if (chapterPages.length) {
+          const ratio = Math.max(0, Math.min(100, Number(remotePos.scrollProgress) || 0)) / 100
+          const subIdx = Math.min(chapterPages.length - 1, Math.max(0, Math.round(ratio * chapterPages.length) - 1))
+          const targetKey = chapterPages[subIdx].key
+          const idx = this.pages.findIndex(page => page.key === targetKey)
+          if (idx >= 0) return idx
+        }
+      }
       if (!saved) return 0
       if (saved.pageKey) {
         const pageIndex = this.pages.findIndex(page => page.key === saved.pageKey)
@@ -259,7 +281,40 @@ export default {
       if (!saved || typeof saved !== 'object') return null
       return saved
     },
-    saveReadingPosition() {
+    currentChapterProgress(page) {
+      if (!page || !page.chapterId) return 0
+      const chapterPages = this.pages.filter(item => item.chapterId === page.chapterId)
+      if (!chapterPages.length) return 0
+      const index = chapterPages.findIndex(item => item.key === page.key)
+      return index >= 0 ? Math.round(((index + 1) / chapterPages.length) * 100) : 0
+    },
+    flushRemoteReadingPosition() {
+      if (this._remoteSyncTimer) {
+        clearTimeout(this._remoteSyncTimer)
+        this._remoteSyncTimer = null
+      }
+      if (!getAuthToken() || !this.bookId || !this.pages.length) return
+      const page = this.currentPageData
+      const chapterId = Number(page && page.chapterId)
+      if (!Number.isInteger(chapterId) || chapterId <= 0) return
+      const scrollProgress = this.currentChapterProgress(page)
+      saveReadingPosition(this.bookId, {
+        chapter_id: chapterId,
+        scroll_progress: scrollProgress
+      }).catch(() => {})
+    },
+    scheduleRemoteReadingPosition() {
+      if (this._remoteSyncTimer) {
+        clearTimeout(this._remoteSyncTimer)
+        this._remoteSyncTimer = null
+      }
+      if (!getAuthToken()) return
+      this._remoteSyncTimer = setTimeout(() => {
+        this._remoteSyncTimer = null
+        this.flushRemoteReadingPosition()
+      }, REMOTE_SYNC_DELAY_MS)
+    },
+    saveReadingPosition({ immediate = false, syncRemote = true } = {}) {
       const key = this.readingPositionKey()
       if (!key || !this.pages.length) return
       const page = this.currentPageData
@@ -270,6 +325,15 @@ export default {
         chapterId: page.chapterId || '',
         updatedAt: Date.now()
       })
+      if (this.book && this.book.title) {
+        saveLocalLastRead(this.bookId, this.book.title)
+      }
+      if (!syncRemote) return
+      if (immediate) {
+        this.flushRemoteReadingPosition()
+      } else {
+        this.scheduleRemoteReadingPosition()
+      }
     },
     getChapter(chapterId) {
       if (!this.book || !Array.isArray(this.book.chapters)) return null
@@ -317,12 +381,15 @@ export default {
     },
     handlePageChange(event) {
       this.currentPage = event.detail.current
+      if (this.book) {
+        saveLocalLastRead(this.bookId, this.book.title || '')
+      }
       this.syncReadingActivity()
       this.saveReadingPosition()
       this.loadChapterForCurrentPage()
     },
     goBack() {
-      this.saveReadingPosition()
+      this.saveReadingPosition({ immediate: true })
       uni.navigateBack({
         fail: () => uni.switchTab({ url: '/pages/discover/discover' })
       })

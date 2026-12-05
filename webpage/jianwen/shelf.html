@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="见闻经典书架。横向陈列经典原典，轻滑抽出立体封面开始阅读。">
+  <title>经典书架 · 见闻</title>
+  <link rel="stylesheet" href="../css/site.css?v=20261122-3">
+  <link rel="stylesheet" href="../css/pages/shelf.css?v=20261122-3">
+  <link rel="stylesheet" href="../css/editorial.css?v=20261122-3">
+  <link rel="icon" href="../assets/agents-96.png?v=agents-1" type="image/png">
+</head>
+<body class="shelf-page-body" data-page="jianwen-shelf">
+  <header data-site-header></header>
+  <main class="page-shell shelf-page">
+    <div class="shelf-topbar">
+      <a class="back-button" href="discover.html?v=20261122-3">← 返回发现</a>
+      <div class="shelf-active-meta" aria-live="polite">
+        <span id="shelf-active-index" class="shelf-active-index">-- / --</span>
+        <h1 id="shelf-active-title" class="shelf-active-title">正在整理书架…</h1>
+      </div>
+    </div>
+
+    <section class="shelf-stage" aria-label="经典书架">
+      <div id="shelf-status" class="shelf-status" role="status">正在陈列经典原典…</div>
+      <div id="shelf-viewport" class="shelf-viewport" hidden>
+        <div id="shelf-track" class="shelf-track"></div>
+        <div class="shelf-plinth" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <div id="shelf-controls" class="shelf-controls" hidden>
+      <p id="shelf-active-caption" class="shelf-active-caption"></p>
+      <div class="shelf-scrubber">
+        <input id="shelf-range" class="shelf-range" type="range" min="0" max="0" step="1" value="0" aria-label="左右滑动切换经典书籍">
+      </div>
+    </div>
+  </main>
+  <footer data-site-footer></footer>
+  <script src="../js/site.js?v=20261122-3"></script>
+  <script src="../js/api-browser.js?v=20261122-3"></script>
+  <script src="../js/shelf.js?v=20261122-3"></script>
+</body>
+</html>

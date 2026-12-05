@@ -52,6 +52,13 @@
       }
     },
     {
+      "path": "pages/classics/shelf",
+      "style": {
+        "navigationBarTitleText": "经典书架",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/classics/detail",
       "style": {
         "navigationBarTitleText": "经典文献",

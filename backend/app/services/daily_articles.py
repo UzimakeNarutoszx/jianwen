@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 from html import unescape
+import http.client
 import json
 import logging
 import re
@@ -242,6 +243,7 @@ def _daily_article_scheduler_loop() -> None:
     # an unbounded retry would hit the sources and the AI every poll and could
     # still replace the article set in the middle of the day.
     processed_date: date | None = None
+    last_attempt_date: date | None = None
     attempts = 0
     last_breaking_news_at: datetime | None = None
     while not _scheduler_stop_event.is_set():
@@ -254,6 +256,9 @@ def _daily_article_scheduler_loop() -> None:
             scheduled_breaking_news_refresh(now)
             last_breaking_news_at = now
         current_date = get_content_date()
+        if current_date != last_attempt_date:
+            attempts = 0
+            last_attempt_date = current_date
         if current_date != processed_date:
             if daily_set_is_complete(current_date):
                 # 当天已经存好一整组：不再重抓，否则白天中途可能把当日文章换掉。
@@ -717,7 +722,7 @@ def _fetch_recent_policy_materials(content_date: date) -> list[dict[str, str]]:
             ) if context else urllib.request.build_opener()
             with opener.open(request, timeout=SOURCE_TIMEOUT_SECONDS) as response:
                 records = json.loads(response.read().decode("utf-8"))
-        except (OSError, ValueError, urllib.error.URLError) as exc:
+        except (OSError, ValueError, urllib.error.URLError, http.client.HTTPException) as exc:
             logger.warning("Official material list unavailable (%s): %s", list_url, exc)
             continue
 
@@ -749,7 +754,7 @@ def _fetch_official_excerpt(url: str) -> str:
         ) if context else urllib.request.build_opener()
         with opener.open(request, timeout=SOURCE_TIMEOUT_SECONDS) as response:
             html = response.read().decode("utf-8", errors="ignore")
-    except (OSError, urllib.error.URLError) as exc:
+    except (OSError, urllib.error.URLError, http.client.HTTPException) as exc:
         logger.warning("Official material page unavailable (%s): %s", url, exc)
         return ""
 

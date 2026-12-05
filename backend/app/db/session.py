@@ -76,7 +76,7 @@ def ensure_classic_chapter_columns() -> None:
 # Cover images shipped as PNG were converted to JPEG for weight; stored paths
 # in older databases still point at the removed ``.png`` files.
 LEGACY_IMAGE_PREFIX = "/static/images/"
-STATIC_IMAGES_DIR = Path(__file__).resolve().parents[3] / "frontend" / "static" / "images"
+STATIC_IMAGES_DIR = Path(__file__).resolve().parents[3] / "frontend" / "assets-src" / "images"
 IMAGE_COLUMNS = (
     (ContentArticle, "image"),
     (ContentCategory, "image"),

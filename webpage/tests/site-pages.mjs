@@ -52,5 +52,5 @@ for (const file of files) {
     assert.equal((header.innerHTML.match(/aria-current="page"/g) || []).length, page === 'intro.html' ? 0 : 1, `${page}: active navigation`)
   }
 }
-assert.equal(files.length, 13)
+assert.equal(files.length, 14)
 console.log(`All ${files.length} pages: complete navigation in both session states, shared theme last, local assets resolved, retired pages removed.`)

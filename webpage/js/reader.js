@@ -23,6 +23,10 @@
   function writeStorage(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); return true } catch { return false }
   }
+  function saveLastReadBook(updatedAt = Date.now()) {
+    if (!book || !bookId) return
+    writeStorage('jianwen_last_read_book', { bookId, title: book.title || '', updatedAt })
+  }
   function safeUrl(value) {
     try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : '' } catch { return '' }
   }
@@ -78,6 +82,7 @@
     window.jianwenReading?.setProgress(fraction * 100)
     const value = { bookId, chapterId: book.chapters[activeIndex].id, chapterTitle: book.chapters[activeIndex].title, fraction, updatedAt: Date.now() }
     const saved = writeStorage(positionKey, value)
+    saveLastReadBook(value.updatedAt)
     $('save-state').textContent = saved ? '已在此设备保存阅读位置' : '浏览器未允许保存阅读位置'
     $('chapter-progress').textContent = `本章 ${Math.round(fraction * 100)}%`
     if (canSync()) {
@@ -192,6 +197,7 @@
       book.chapters = Array.isArray(book.chapters) ? book.chapters : []
       document.title = `${book.title} · 见闻阅读室`
       $('book-title').textContent = book.title
+      saveLastReadBook()
       $('book-meta').textContent = [book.author, book.source_org, book.description].filter(Boolean).join(' · ')
       const source = safeUrl(book.external_url)
       if (source) { $('book-source').href = source; $('book-source').hidden = false }

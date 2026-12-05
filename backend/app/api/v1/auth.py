@@ -96,6 +96,9 @@ def send_sms_code(
     if limiter.is_limited(sms_phone_daily_key(payload.phone), SMS_PHONE_DAILY):
         raise _too_many_requests("今日验证码发送次数已达上限，请明天再试")
 
+    # 无论手机号是否已注册（409/404）或短信商报错，IP 探测都必须消耗配额。
+    limiter.record(sms_ip_key(ip), SMS_IP)
+
     user = get_user_by_phone(db, payload.phone)
     if payload.scene in ("register", "register_login") and user:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="手机号已注册")
@@ -109,7 +112,6 @@ def send_sms_code(
 
     record_code_issued(db, payload.phone, payload.scene)
 
-    limiter.record(sms_ip_key(ip), SMS_IP)
     limiter.record(sms_phone_key(payload.phone), SMS_PHONE_INTERVAL)
     limiter.record(sms_phone_daily_key(payload.phone), SMS_PHONE_DAILY)
 
@@ -184,7 +186,10 @@ def forgot_password(
     # 老调用方把 db 当成第二个位置参数传进来，按参数类型还原，不当成请求。
     if isinstance(request, Session):
         request, db = None, request
-    _forgot_password_limits(client_ip(request) if request is not None else "unknown", payload.phone)
+    ip = client_ip(request) if request is not None else "unknown"
+    _forgot_password_limits(ip, payload.phone)
+    # 探测未注册号码（404）或错误验证码同样消耗 IP 配额，防止枚举。
+    limiter.record(sms_ip_key(ip), SMS_IP)
 
     user = get_user_by_phone(db, payload.phone)
     if not user:

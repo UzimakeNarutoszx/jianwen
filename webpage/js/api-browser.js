@@ -185,6 +185,7 @@
     articles: params => publicRequest(`/api/v1/content/articles${withQuery(params)}`),
     article: id => publicRequest(`/api/v1/content/articles/${encodeURIComponent(id)}`),
     relatedArticles: id => publicRequest(`/api/v1/content/articles/${encodeURIComponent(id)}/related`),
+    readingPositions: () => authRequest('/api/v1/profile/reading-positions'),
     readingProgress: bookId => authRequest(`/api/v1/profile/reading-positions/${encodeURIComponent(bookId)}`).then(value => value ? { ...value, scroll_progress: value.scroll_progress / 100 } : null),
     saveReadingProgress: (bookId, data) => authRequest(`/api/v1/profile/reading-positions/${encodeURIComponent(bookId)}`, { method: 'PUT', body: JSON.stringify({ ...data, scroll_progress: Math.round(data.scroll_progress * 100) }) }),
     classicBooks: () => publicRequest('/api/v1/content/classic-books'),

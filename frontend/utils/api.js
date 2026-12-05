@@ -192,6 +192,18 @@ function fromClassicBook(record = {}) {
   }
 }
 
+function fromReadingPosition(record = {}) {
+  const updatedRaw = record.updated_at || record.updatedAt || ''
+  const parsedTime = updatedRaw ? Date.parse(updatedRaw) : 0
+  return {
+    bookId: record.book_id || record.bookId || '',
+    chapterId: Number(record.chapter_id ?? record.chapterId ?? 0) || 0,
+    scrollProgress: Number(record.scroll_progress ?? record.scrollProgress ?? 0) || 0,
+    updatedAt: Number.isFinite(parsedTime) ? parsedTime : 0,
+    updatedAtRaw: updatedRaw
+  }
+}
+
 function fromDailyQuote(record = {}) {
   return {
     quoteId: record.quote_id || '',
@@ -518,6 +530,31 @@ export function getWeeklyReport(week = '') {
 
 export function postReadingActivity(data, token = getAuthToken()) {
   return apiRequest({ url: '/api/v1/profile/reading-activity', method: 'POST', data, token })
+}
+
+export function getReadingPositions() {
+  return authRequest({ url: '/api/v1/profile/reading-positions' }).then(records =>
+    (Array.isArray(records) ? records : []).map(fromReadingPosition)
+  )
+}
+
+export function getReadingPosition(bookId) {
+  if (!bookId) return Promise.resolve(null)
+  return authRequest({ url: `/api/v1/profile/reading-positions/${encodeURIComponent(bookId)}` }).then(record =>
+    record ? fromReadingPosition(record) : null
+  )
+}
+
+export function saveReadingPosition(bookId, { chapter_id, scroll_progress = 0 } = {}) {
+  if (!bookId || !chapter_id) return Promise.resolve(null)
+  return authRequest({
+    url: `/api/v1/profile/reading-positions/${encodeURIComponent(bookId)}`,
+    method: 'PUT',
+    data: {
+      chapter_id: Number(chapter_id),
+      scroll_progress: Math.max(0, Math.min(100, Math.round(Number(scroll_progress) || 0)))
+    }
+  }).then(record => (record ? fromReadingPosition(record) : null))
 }
 
 // Public resources share a root so relative media paths resolve identically in App and H5.

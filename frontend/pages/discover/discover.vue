@@ -49,29 +49,46 @@
     <view class="section-head">
       <view class="section-copy">
         <text class="section-eyebrow">BOOKSHELF</text>
-        <text class="section-title inline-title">经典文献</text>
+        <text class="section-title inline-title">经典书架</text>
       </view>
-      <text class="section-note">目录与权威阅读入口</text>
+      <text class="section-note">3D 沉浸浏览</text>
     </view>
-    <scroll-view class="classic-shelf" scroll-x>
-      <view class="classic-track">
-        <view v-for="book in classicBooks" :key="book.bookId" class="classic-card card" @click="openClassic(book.bookId)">
-          <view class="classic-cover-wrap">
-            <image class="classic-cover" :src="book.coverImage" mode="aspectFill" lazy-load />
-            <view class="classic-cover-shade"></view>
-            <text class="classic-category">{{ book.category || '经典' }}</text>
-          </view>
-          <view class="classic-copy">
-            <text class="classic-title">{{ book.title }}</text>
-            <text class="classic-meta">{{ book.author }}</text>
-            <view class="classic-source-row">
-              <text class="classic-source">{{ book.sourceOrg }}</text>
-              <image class="classic-arrow" src="/static/icons/icon-arrow-right.png" mode="aspectFit" />
-            </view>
+    <view class="bookshelf-entry card" @click="openBookshelf">
+      <view class="bookshelf-entry-bg"></view>
+      <view class="bookshelf-entry-copy">
+        <view class="bookshelf-entry-head">
+          <text class="bookshelf-entry-badge">3D 书架</text>
+          <text class="bookshelf-entry-count">{{ classicCountLabel }}</text>
+        </view>
+        <text class="bookshelf-entry-title">经典书架</text>
+        <text class="bookshelf-entry-subtitle">{{ bookshelfSubtitle }}</text>
+        <view class="bookshelf-entry-foot">
+          <text class="bookshelf-entry-last">{{ lastReadHint }}</text>
+          <view class="bookshelf-entry-action">
+            <text class="bookshelf-entry-cta">进入</text>
+            <image class="bookshelf-entry-arrow" src="/static/icons/icon-arrow-right.png" mode="aspectFit" />
           </view>
         </view>
       </view>
-    </scroll-view>
+
+      <view class="bookshelf-entry-covers">
+        <view
+          v-for="(book, idx) in bookshelfPreviewBooks"
+          :key="book.bookId || idx"
+          :class="['bookshelf-cover-item', `is-slot-${idx}`]"
+        >
+          <image v-if="book.coverImage" class="bookshelf-cover-img" :src="book.coverImage" mode="aspectFill" lazy-load />
+          <view v-else class="bookshelf-cover-fallback">
+            <text class="bookshelf-cover-fallback-text">{{ book.title }}</text>
+          </view>
+        </view>
+        <view v-if="!bookshelfPreviewBooks.length" class="bookshelf-cover-item is-slot-0">
+          <view class="bookshelf-cover-fallback">
+            <text class="bookshelf-cover-fallback-text">经典文献</text>
+          </view>
+        </view>
+      </view>
+    </view>
 
     <view class="section-head">
       <view class="section-copy">
@@ -132,7 +149,8 @@
 </template>
 
 <script>
-import { getClassicBooks, getDiscoverContent } from '@/utils/api.js'
+import { getAuthToken, getClassicBooks, getDiscoverContent, getReadingPositions } from '@/utils/api.js'
+import { loadLocalLastRead, resolveLastReadBook } from '@/utils/bookshelf-state.js'
 import { applyTabBarTheme } from '@/utils/theme.js'
 import StateView from '@/components/StateView.vue'
 
@@ -146,6 +164,8 @@ export default {
       features: [],
       updates: [],
       classicBooks: [],
+      localLastRead: null,
+      remotePositions: [],
       loadState: 'loading',
       loadError: '',
       loadVersion: 0
@@ -159,11 +179,35 @@ export default {
     },
     totalEntryCount() {
       return this.topics.length + this.features.length + this.classicBooks.length
+    },
+    classicCountLabel() {
+      return this.classicBooks.length ? `共 ${this.classicBooks.length} 部` : '典籍馆藏'
+    },
+    bookshelfSubtitle() {
+      return this.classicBooks.length
+        ? `共 ${this.classicBooks.length} 部经典文献 · 3D 书架沉浸浏览`
+        : '经典文献 · 3D 书架沉浸浏览'
+    },
+    lastReadMatch() {
+      return resolveLastReadBook(this.classicBooks, this.localLastRead, this.remotePositions)
+    },
+    lastReadHint() {
+      const title = (this.lastReadMatch && this.lastReadMatch.title) || (this.localLastRead && this.localLastRead.title) || ''
+      return title ? `上次读到：《${title}》` : '点击进入书架'
+    },
+    bookshelfPreviewBooks() {
+      if (!this.classicBooks.length) return []
+      const firstIdx = this.lastReadMatch ? this.lastReadMatch.index : 0
+      const ordered = [this.classicBooks[firstIdx]].concat(
+        this.classicBooks.filter((_, idx) => idx !== firstIdx)
+      )
+      return ordered.slice(0, 3)
     }
   },
   onShow() {
     this.darkMode = !!uni.getStorageSync('jianwen_dark_mode')
     this.fontSize = uni.getStorageSync('jianwen_font_size') || 'standard'
+    this.localLastRead = loadLocalLastRead()
     this.loadContent()
     applyTabBarTheme(this.darkMode)
   },
@@ -180,12 +224,18 @@ export default {
         this.loadError = ''
       }
       try {
-        const [discover, books] = await Promise.all([getDiscoverContent(), getClassicBooks()])
+        const [discover, books, positions] = await Promise.all([
+          getDiscoverContent(),
+          getClassicBooks(),
+          getAuthToken() ? getReadingPositions().catch(() => []) : Promise.resolve([])
+        ])
         if (version !== this.loadVersion) return
         this.topics = discover.topics || []
         this.features = discover.features || []
         this.updates = discover.updates || []
         this.classicBooks = books || []
+        this.remotePositions = Array.isArray(positions) ? positions : []
+        this.localLastRead = loadLocalLastRead()
         this.loadState = 'ready'
       } catch (error) {
         if (version !== this.loadVersion) return
@@ -200,8 +250,8 @@ export default {
     openArticle(id) {
       uni.navigateTo({ url: `/pages/article/detail?id=${encodeURIComponent(id)}` })
     },
-    openClassic(bookId) {
-      uni.navigateTo({ url: `/pages/classics/detail?id=${encodeURIComponent(bookId)}` })
+    openBookshelf() {
+      uni.navigateTo({ url: '/pages/classics/shelf' })
     },
     openCategory(name) {
       uni.navigateTo({ url: `/pages/category/category?name=${encodeURIComponent(name || '')}` })
@@ -264,7 +314,6 @@ export default {
 .hero-head,
 .search-dock,
 .topic-card,
-.classic-source-row,
 .section-head,
 .update-item,
 .update-rank,
@@ -286,7 +335,6 @@ export default {
 .hero-title-block,
 .search-copy,
 .topic-copy,
-.classic-copy,
 .feature-copy,
 .update-copy,
 .section-copy {
@@ -437,7 +485,7 @@ export default {
 }
 
 .topic-card:active,
-.classic-card:active,
+.bookshelf-entry:active,
 .feature-card:active,
 .update-item:active,
 .search-dock:active {
@@ -504,109 +552,186 @@ export default {
   font-weight: 900;
 }
 
-.classic-shelf {
-  width: 100%;
+.bookshelf-entry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24rpx;
+  min-height: 232rpx;
+  padding: 28rpx 28rpx 28rpx 32rpx;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.62)),
+    linear-gradient(135deg, rgba(245, 235, 207, 0.78), rgba(226, 240, 244, 0.74));
+}
+
+.bookshelf-entry-bg {
+  position: absolute;
+  top: -70rpx;
+  right: 120rpx;
+  width: 240rpx;
+  height: 240rpx;
+  border-radius: 999rpx;
+  background: radial-gradient(circle, rgba(212, 170, 78, 0.22), rgba(212, 170, 78, 0) 70%);
+  pointer-events: none;
+}
+
+.bookshelf-entry-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10rpx;
+  min-width: 0;
+}
+
+.bookshelf-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.bookshelf-entry-badge {
+  padding: 5rpx 14rpx;
+  border-radius: 999rpx;
+  background: rgba(31, 95, 122, 0.11);
+  color: #1F5F7A;
+  font-size: 20rpx;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.bookshelf-entry-count {
+  color: #876112;
+  font-size: 21rpx;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bookshelf-entry-title {
+  color: #14212B;
+  font-size: 34rpx;
+  line-height: 1.28;
+  font-weight: 900;
+}
+
+.bookshelf-entry-subtitle {
+  color: #5C6873;
+  font-size: 23rpx;
+  line-height: 1.45;
+}
+
+.bookshelf-entry-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14rpx;
+  margin-top: 6rpx;
+}
+
+.bookshelf-entry-last {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #1F5F7A;
+  font-size: 22rpx;
+  line-height: 1.35;
+  font-weight: 800;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.classic-track {
-  display: inline-flex;
-  gap: 24rpx;
-  padding-right: 8rpx;
-}
-
-.classic-card {
-  display: inline-flex;
-  flex-direction: column;
-  width: 300rpx;
-  min-height: 304rpx;
-  white-space: normal;
-  overflow: hidden;
-}
-
-.classic-cover-wrap {
-  position: relative;
+.bookshelf-entry-action {
   flex: 0 0 auto;
-  height: 140rpx;
-  overflow: hidden;
-  background: #DCE5EA;
-}
-
-.classic-cover,
-.classic-cover-shade {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.classic-cover-shade {
-  background:
-    linear-gradient(180deg, rgba(7, 22, 34, 0.06), rgba(7, 22, 34, 0.62)),
-    linear-gradient(90deg, rgba(20, 62, 82, 0.56), rgba(20, 62, 82, 0.02));
-}
-
-.classic-category {
-  position: absolute;
-  left: 20rpx;
-  bottom: 18rpx;
-  max-width: 230rpx;
-  padding: 7rpx 14rpx;
-  border: 1rpx solid rgba(255,255,255,0.36);
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 6rpx 14rpx;
   border-radius: 999rpx;
-  background: rgba(255,255,255,0.2);
-  color: #FFFFFF;
-  font-size: 20rpx;
-  line-height: 1.25;
-  font-weight: 900;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1rpx solid rgba(31, 95, 122, 0.14);
 }
 
-.classic-copy {
-  flex: 1;
-  gap: 8rpx;
-  padding: 20rpx 22rpx 22rpx;
-}
-
-.classic-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  color: #14212B;
-  font-size: 27rpx;
-  line-height: 1.35;
-  font-weight: 900;
-}
-
-.classic-meta,
-.classic-source {
-  color: #1F5F7A;
+.bookshelf-entry-cta {
+  color: #143E52;
   font-size: 21rpx;
   font-weight: 800;
 }
 
-.classic-desc {
-  flex: 1;
-  color: #5C6873;
-  font-size: 23rpx;
-  line-height: 1.55;
+.bookshelf-entry-arrow {
+  width: 22rpx;
+  height: 22rpx;
+  opacity: 0.72;
 }
 
-.classic-source {
-  color: #8A949E;
+.bookshelf-entry-covers {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  width: 196rpx;
+  height: 184rpx;
 }
 
-.classic-source-row {
+.bookshelf-cover-item {
+  position: absolute;
+  right: 8rpx;
+  bottom: 8rpx;
+  width: 112rpx;
+  height: 158rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+  border: 2rpx solid rgba(255, 255, 255, 0.85);
+  background: #DCE5EA;
+  box-shadow: 0 14rpx 30rpx rgba(20, 33, 43, 0.18);
+  transform-origin: center bottom;
+}
+
+.bookshelf-cover-item.is-slot-0 {
+  z-index: 3;
+  right: 16rpx;
+  transform: rotate(3deg);
+}
+
+.bookshelf-cover-item.is-slot-1 {
+  z-index: 2;
+  right: 46rpx;
+  bottom: 14rpx;
+  transform: rotate(-7deg) scale(0.94);
+  opacity: 0.94;
+}
+
+.bookshelf-cover-item.is-slot-2 {
+  z-index: 1;
+  right: 74rpx;
+  bottom: 20rpx;
+  transform: rotate(-15deg) scale(0.88);
+  opacity: 0.86;
+}
+
+.bookshelf-cover-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bookshelf-cover-fallback {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-  margin-top: auto;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 12rpx;
+  background: linear-gradient(155deg, #1F5F7A, #143E52);
 }
 
-.classic-arrow {
-  width: 24rpx;
-  height: 24rpx;
-  opacity: 0.56;
+.bookshelf-cover-fallback-text {
+  color: #F4EFE4;
+  font-size: 20rpx;
+  line-height: 1.3;
+  font-weight: 800;
+  text-align: center;
 }
 
 .feature-list {
@@ -766,8 +891,8 @@ export default {
   font-size: 31rpx;
 }
 
-.font-large .classic-title {
-  font-size: 31rpx;
+.font-large .bookshelf-entry-title {
+  font-size: 38rpx;
 }
 
 .font-small .page-title {
@@ -783,8 +908,8 @@ export default {
   font-size: 26rpx;
 }
 
-.font-small .classic-title {
-  font-size: 26rpx;
+.font-small .bookshelf-entry-title {
+  font-size: 31rpx;
 }
 
 .dark-mode.discover-page {
@@ -809,7 +934,8 @@ export default {
 .dark-mode .search-dock,
 .dark-mode .hero-badge,
 .dark-mode .topic-card,
-.dark-mode .classic-card,
+.dark-mode .bookshelf-entry,
+.is-dark .bookshelf-entry,
 .dark-mode .feature-card,
 .dark-mode .update-item {
   border-color: rgba(126,184,209,0.16) !important;
@@ -819,10 +945,16 @@ export default {
 .dark-mode .page-title,
 .dark-mode .search-input,
 .dark-mode .topic-name,
-.dark-mode .classic-title,
+.dark-mode .bookshelf-entry-title,
+.is-dark .bookshelf-entry-title,
 .dark-mode .feature-title,
 .dark-mode .update-title {
   color: #F4F7FA !important;
+}
+
+.dark-mode .bookshelf-entry-title,
+.is-dark .bookshelf-entry-title {
+  font-weight: 360;
 }
 
 .dark-mode .subtle,
@@ -830,8 +962,8 @@ export default {
 .dark-mode .search-hint,
 .dark-mode .topic-desc,
 .dark-mode .section-note,
-.dark-mode .classic-desc,
-.dark-mode .classic-source,
+.dark-mode .bookshelf-entry-subtitle,
+.is-dark .bookshelf-entry-subtitle,
 .dark-mode .feature-desc,
 .dark-mode .feature-tags,
 .dark-mode .source-line,
@@ -844,12 +976,19 @@ export default {
 .dark-mode .section-eyebrow,
 .dark-mode .feature-kicker,
 .dark-mode .topic-priority,
+.dark-mode .bookshelf-entry-count,
+.is-dark .bookshelf-entry-count,
 .dark-mode .update-chip.fresh {
   color: #D4AA4E !important;
 }
 
 .dark-mode .hero-badge-number,
-.dark-mode .classic-meta,
+.dark-mode .bookshelf-entry-badge,
+.is-dark .bookshelf-entry-badge,
+.dark-mode .bookshelf-entry-last,
+.is-dark .bookshelf-entry-last,
+.dark-mode .bookshelf-entry-cta,
+.is-dark .bookshelf-entry-cta,
 .dark-mode .topic-initial,
 .dark-mode .update-rank text,
 .dark-mode .update-chip {
@@ -857,9 +996,25 @@ export default {
 }
 
 .dark-mode .topic-icon-wrap,
+.dark-mode .bookshelf-entry-badge,
+.is-dark .bookshelf-entry-badge,
+.dark-mode .bookshelf-entry-action,
+.is-dark .bookshelf-entry-action,
 .dark-mode .update-rank,
 .dark-mode .update-chip {
   background: rgba(126,184,209,0.12) !important;
+}
+
+.dark-mode .bookshelf-entry-action,
+.is-dark .bookshelf-entry-action {
+  border-color: rgba(126,184,209,0.2) !important;
+}
+
+.dark-mode .bookshelf-cover-item,
+.is-dark .bookshelf-cover-item {
+  border-color: rgba(126,184,209,0.28) !important;
+  background: #1B2735 !important;
+  box-shadow: 0 14rpx 30rpx rgba(8, 16, 24, 0.36) !important;
 }
 
 .dark-mode .topic-priority,

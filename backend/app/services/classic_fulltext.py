@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models.content import ClassicBook, ClassicBookChapter
+from app.models.profile import UserReadingPosition
 
 
 logger = logging.getLogger(__name__)
@@ -75,7 +76,7 @@ STATIC_BOOKS: tuple[BookSpec, ...] = (
         author="中国共产党",
         category="党章团章",
         description="中国共产党的根本法规，集中规定党的性质、指导思想、组织制度、党员权利义务等基本内容。",
-        cover_image="/static/images/共产党.jpg",
+        cover_image="/static/images/books/party-constitution.jpg",
         source_org="共产党员网",
         external_url=PARTY_URL,
         sort_order=1,
@@ -100,7 +101,7 @@ STATIC_BOOKS: tuple[BookSpec, ...] = (
         author="中国共产主义青年团",
         category="党章团章",
         description="共青团的基本章程，适合了解团的性质、组织制度、团员要求和青年工作基础。",
-        cover_image="/static/images/公共生活.jpg",
+        cover_image="/static/images/books/league-constitution.jpg",
         source_org="中国共青团网",
         external_url=LEAGUE_URL,
         sort_order=2,
@@ -124,7 +125,7 @@ STATIC_BOOKS: tuple[BookSpec, ...] = (
         author="马克思、恩格斯",
         category="马克思主义经典",
         description="马克思主义经典文本之一，适合作为理解科学社会主义和共产党人理论源流的入门读物。",
-        cover_image="/static/images/政策解读.jpg",
+        cover_image="/static/images/books/communist-manifesto.jpg",
         source_org="共产党员网",
         external_url=MANIFESTO_URL,
         sort_order=3,
@@ -141,7 +142,7 @@ STATIC_BOOKS: tuple[BookSpec, ...] = (
         author="毛泽东",
         category="中国化时代化马克思主义",
         description="收录毛泽东同志在中国革命各时期的重要著作，适合按历史阶段和问题意识阅读。",
-        cover_image="/static/images/共产党.jpg",
+        cover_image="/static/images/books/selected-works-mao.jpg",
         source_org="共产党员网",
         external_url="https://www.12371.cn/special/mzdxj/dyj/",
         sort_order=4,
@@ -153,11 +154,107 @@ STATIC_BOOKS: tuple[BookSpec, ...] = (
         author="邓小平",
         category="中国化时代化马克思主义",
         description="理解邓小平理论的重要文本入口，适合结合改革开放和社会主义现代化建设历史阅读。",
-        cover_image="/static/images/党和国家.jpg",
+        cover_image="/static/images/books/selected-works-deng.jpg",
         source_org="共产党员网",
         external_url="https://www.12371.cn/special/dxpwx/d3j/",
         sort_order=5,
         chapters=(),
+    ),
+    BookSpec(
+        book_id="selected-works-jiang",
+        title="江泽民文选",
+        author="江泽民",
+        category="中国化时代化马克思主义",
+        description="收录江泽民同志在改革开放和社会主义现代化建设新阶段的重要著作，集中展现“三个代表”重要思想的形成与发展。",
+        cover_image="/static/images/books/selected-works-jiang.jpg",
+        source_org="共产党员网",
+        external_url="https://www.12371.cn/special/sxll/jzmzz/",
+        sort_order=6,
+        chapters=(
+            ChapterSpec("第一卷（1980—1997）", "收录1980年至1997年重要讲话、报告与文章81篇，反映建立社会主义市场经济体制等重大决策。", "https://www.12371.cn/special/jzmwx/d1j/"),
+            ChapterSpec("第二卷（1997—2000）", "收录1997年至2000年重要著作59篇，涵盖依法治国、科教兴国与应对亚洲金融危机等论述。", "https://www.12371.cn/special/jzmwx/d2j/"),
+            ChapterSpec("第三卷（2000—2004）", "收录2000年至2004年重要著作63篇，系统阐述“三个代表”重要思想与全面建设小康社会。", "https://www.12371.cn/special/jzmwx/d3j/"),
+        ),
+    ),
+    BookSpec(
+        book_id="selected-works-hu",
+        title="胡锦涛文选",
+        author="胡锦涛",
+        category="中国化时代化马克思主义",
+        description="收录胡锦涛同志在全面建设小康社会和推进科学发展过程中的重要著作，系统体现科学发展观的核心要义。",
+        cover_image="/static/images/books/selected-works-hu.jpg",
+        source_org="共产党员网",
+        external_url="https://www.12371.cn/special/sxll/hjtzz/",
+        sort_order=7,
+        chapters=(
+            ChapterSpec("第一卷（1988—2002）", "收录1988年至2002年重要著作，涵盖西部发展、干部队伍建设与党的建设等内容。", "https://www.12371.cn/special/hjtwx/d1j/"),
+            ChapterSpec("第二卷（2002—2007）", "收录2002年至2007年重要著作，重点阐述以人为本、全面协调可持续的科学发展观与和谐社会建设。", "https://www.12371.cn/special/hjtwx/d2j/"),
+            ChapterSpec("第三卷（2007—2012）", "收录2007年至2012年重要著作，涵盖加快转变经济发展方式、生态文明建设与党的十八大报告等。", "https://www.12371.cn/special/hjtwx/d3j/"),
+        ),
+    ),
+    BookSpec(
+        book_id="ccp-brief-history",
+        title="中国共产党简史",
+        author="本书编写组",
+        category="党史文献",
+        description="系统记录中国共产党百年奋斗历程的权威简史读本，共十章，适合按历史脉络通览党史主线。",
+        cover_image="/static/images/books/ccp-brief-history.jpg",
+        source_org="共产党员网",
+        external_url="https://www.12371.cn/special/gcdjs/",
+        sort_order=8,
+        chapters=(
+            ChapterSpec("第一章 中国共产党的创建和投身大革命的洪流", "五四运动、马克思主义传播、中共一大建党与国共合作大革命。", "https://www.12371.cn/special/gcdjs/"),
+            ChapterSpec("第二章 掀起土地革命的风暴", "武装反抗、农村包围城市道路开辟、遵义会议与红军长征胜利。", "https://www.12371.cn/special/gcdjs/"),
+            ChapterSpec("第三章 全民族抗日战争的中流砥柱", "抗日民族统一战线、敌后抗战、延安整风与中共七大召开。", "https://www.12371.cn/special/gcdjs/"),
+            ChapterSpec("第四章 夺取新民主主义革命的全国性胜利", "重庆谈判、三大战役、渡江战役与新中国筹建。", "https://www.12371.cn/special/gcdjs/"),
+            ChapterSpec("第五章 中华人民共和国的成立和社会主义制度的建立", "新中国成立、抗美援朝、土地改革、一五计划与三大改造。", "https://www.12371.cn/special/gcdjs/"),
+            ChapterSpec("第六章 社会主义建设的探索和曲折发展", "中共八大、工业与科技体系奠基、曲折探索中的经验教训。", "https://www.12371.cn/special/gcdjs/"),
+            ChapterSpec("第七章 伟大历史转折和中国特色社会主义的开创", "十一届三中全会、家庭联产承包、经济特区与改革开放起步。", "https://www.12371.cn/special/gcdjs/"),
+            ChapterSpec("第八章 把中国特色社会主义全面推向21世纪", "南方谈话、社会主义市场经济体制确立、港澳回归与加入世贸组织。", "https://www.12371.cn/special/gcdjs/"),
+            ChapterSpec("第九章 在新的形势下坚持和发展中国特色社会主义", "科学发展观、北京奥运会、抗震救灾与全面建设小康社会推进。", "https://www.12371.cn/special/gcdjs/"),
+            ChapterSpec("第十章 中国特色社会主义进入新时代", "党的十八大以来历史性成就、脱贫攻坚战、全面建成小康社会与新征程。", "https://www.12371.cn/special/gcdjs/"),
+        ),
+    ),
+    BookSpec(
+        book_id="xi-thought-outline",
+        title="习近平新时代中国特色社会主义思想学习纲要",
+        author="中共中央宣传部",
+        category="新时代重要文献",
+        description="系统阐释习近平新时代中国特色社会主义思想核心要义、精神实质、丰富内涵和实践要求的权威辅助读物。",
+        cover_image="/static/images/books/xi-thought-outline.jpg",
+        source_org="共产党员网",
+        external_url="https://www.12371.cn/special/xxgy/",
+        sort_order=9,
+        chapters=(
+            ChapterSpec("绪论 习近平新时代中国特色社会主义思想是党和国家必须长期坚持的指导思想", "理解当代中国马克思主义、二十一世纪马克思主义的时代背景与历史地位。", "https://www.12371.cn/special/xxgy/"),
+            ChapterSpec("一、中国特色社会主义进入新时代", "把握我国发展新的历史方位与社会主要矛盾变化。", "https://www.12371.cn/special/xxgy/"),
+            ChapterSpec("二、当代中国发展进步的根本方向", "坚持和发展中国特色社会主义的总体布局与战略布局。", "https://www.12371.cn/special/xxgy/"),
+            ChapterSpec("三、坚持以人民为中心", "理解人民至上的根本立场与共同富裕的价值追求。", "https://www.12371.cn/special/xxgy/"),
+            ChapterSpec("四、以中国式现代化全面推进中华民族伟大复兴", "把握中国式现代化的中国特色、本质要求与重大原则。", "https://www.12371.cn/special/xxgy/"),
+            ChapterSpec("五、推动高质量发展", "完整、准确、全面贯彻新发展理念，加快构建新发展格局。", "https://www.12371.cn/special/xxgy/"),
+            ChapterSpec("六、全面深化改革开放", "理解改革开放是决定当代中国命运的关键一招。", "https://www.12371.cn/special/xxgy/"),
+            ChapterSpec("七、坚持全面依法治国与全过程人民民主", "推进国家治理体系和治理能力现代化的制度保障。", "https://www.12371.cn/special/xxgy/"),
+            ChapterSpec("八、建设社会主义文化强国与美丽中国", "坚定文化自信，推进人与自然和谐共生的现代化。", "https://www.12371.cn/special/xxgy/"),
+            ChapterSpec("九、推动构建人类命运共同体与全面从严治党", "统筹国内国际两个大局，以党的自我革命引领社会革命。", "https://www.12371.cn/special/xxgy/"),
+        ),
+    ),
+    BookSpec(
+        book_id="xi-governance",
+        title="习近平谈治国理政",
+        author="习近平",
+        category="新时代重要文献",
+        description="集中收录习近平总书记关于治国理政的重要讲话、谈话、演讲、答问与指示，是理解当代中国政策框架与治理逻辑的重要著作。",
+        cover_image="/static/images/books/xi-governance.jpg",
+        source_org="共产党员网",
+        external_url="https://www.12371.cn/special/zglz5/",
+        sort_order=10,
+        chapters=(
+            ChapterSpec("第一卷", "收录2012年11月至2014年6月重要著作，涵盖中国梦、全面深化改革、经济发展与外交方略。", "https://www.12371.cn/special/xjptzglz/d1j/"),
+            ChapterSpec("第二卷", "收录2014年8月至2017年9月重要著作，涵盖五大发展理念、供给侧结构性改革与人类命运共同体。", "https://www.12371.cn/special/zglz2/"),
+            ChapterSpec("第三卷（官方全文目录）", "收录2017年10月至2020年1月重要著作，共产党员网提供107篇官方导学与全文入口。", "https://www.12371.cn/special/zglz3/ml/"),
+            ChapterSpec("第四卷（官方全文目录）", "收录2020年2月至2022年5月重要著作，共产党员网提供109篇官方导学与全文入口。", "https://www.12371.cn/special/zglz4/ml/"),
+            ChapterSpec("第五卷（官方全文目录）", "收录2022年5月至2024年12月重要著作，共产党员网提供83篇官方导学与全文入口。", "https://www.12371.cn/special/zglz5/ml/"),
+        ),
     ),
 )
 
@@ -411,21 +508,50 @@ def prepare_chapter_orders(db: Session, book_id: str) -> None:
     db.flush()
 
 
+def _safe_delete_chapters(db: Session, book_id: str, to_delete: list[ClassicBookChapter]) -> None:
+    """删除旧章节前迁移指向它的阅读位置，避免 MySQL 外键 RESTRICT 回滚整批导入。"""
+    if not to_delete:
+        return
+    delete_ids = {chapter.id for chapter in to_delete if chapter.id is not None}
+    if delete_ids:
+        fallback = (
+            db.query(ClassicBookChapter.id)
+            .filter(ClassicBookChapter.book_id == book_id, ~ClassicBookChapter.id.in_(delete_ids))
+            .order_by(ClassicBookChapter.chapter_order, ClassicBookChapter.id)
+            .first()
+        )
+        positions = (
+            db.query(UserReadingPosition)
+            .filter(UserReadingPosition.book_id == book_id, UserReadingPosition.chapter_id.in_(delete_ids))
+            .all()
+        )
+        for pos in positions:
+            if fallback is not None:
+                pos.chapter_id = fallback[0]
+                pos.scroll_progress = 0
+            else:
+                db.delete(pos)
+        db.flush()
+    for chapter in to_delete:
+        db.delete(chapter)
+    db.flush()
+
+
 def prune_empty_stale_chapters(db: Session, book_id: str, valid_titles: Iterable[str]) -> None:
     valid = {normalize_title(title) for title in valid_titles}
     chapters = db.query(ClassicBookChapter).filter(ClassicBookChapter.book_id == book_id).all()
-    for chapter in chapters:
-        if normalize_title(chapter.title) not in valid:
-            db.delete(chapter)
-    db.flush()
+    to_delete = [
+        chapter
+        for chapter in chapters
+        if normalize_title(chapter.title) not in valid and not (chapter.content or "").strip()
+    ]
+    _safe_delete_chapters(db, book_id, to_delete)
 
 
 def remove_known_stale_chapters(db: Session, book_id: str) -> None:
     chapters = db.query(ClassicBookChapter).filter(ClassicBookChapter.book_id == book_id).all()
-    for chapter in chapters:
-        if is_known_stale_chapter(chapter.title):
-            db.delete(chapter)
-    db.flush()
+    to_delete = [chapter for chapter in chapters if is_known_stale_chapter(chapter.title)]
+    _safe_delete_chapters(db, book_id, to_delete)
 
 
 def is_known_stale_chapter(title: str) -> bool:

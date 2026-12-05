@@ -34,6 +34,8 @@ async function run() {
   assert.equal(r.el('previous-chapter').disabled, true)
   assert.equal(r.el('next-chapter').disabled, false)
   assert.equal(JSON.parse(r.storage.get('jianwen_web_reader_one')).chapterId, 1)
+  assert.equal(JSON.parse(r.storage.get('jianwen_last_read_book')).bookId, 'one')
+  assert.equal(JSON.parse(r.storage.get('jianwen_last_read_book')).title, '测试经典')
   for (let i = 0; i < 10; i++) r.el('font-larger').click()
   assert.equal(r.el('font-value').textContent, '28 px')
   r.el('focus-toggle').click()
