@@ -92,6 +92,10 @@ class Settings:
     # 会议闭幕后继续置顶的天数（北京时间，含第 N 天当天）。
     BREAKING_NEWS_PIN_DAYS: int = int(os.getenv("BREAKING_NEWS_PIN_DAYS", "7"))
 
+    # 见闻 ↔ 拙政同机账号互通（仅本机 127.0.0.1 + 共享密钥，未配置时自动禁用）。
+    INTERNAL_SSO_SECRET: str = os.getenv("INTERNAL_SSO_SECRET", "")
+    SSO_PEER_BASE_URL: str = os.getenv("SSO_PEER_BASE_URL", "")
+
 
     def __post_init__(self) -> None:
         origins = os.getenv("CORS_ORIGINS", "*")

@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -19,7 +21,7 @@ from app.core.ratelimit import (
     sms_phone_daily_key,
     sms_phone_key,
 )
-from app.core.security import create_access_token
+from app.core.security import create_access_token, decode_access_token
 from app.crud.user import (
     PhoneAlreadyRegistered,
     authenticate_user,
@@ -27,6 +29,7 @@ from app.crud.user import (
     get_user_by_phone,
     reset_password,
 )
+from app.models.user import User
 from app.schemas.user import (
     AuthResponse,
     ForgotPasswordRequest,
@@ -44,6 +47,12 @@ from app.services.sms import (
     record_code_issued,
     send_sms,
     verify_code_for_purpose,
+)
+from app.services.sso import (
+    assert_internal_sso_request,
+    sync_user_to_peer,
+    verify_peer_credentials,
+    verify_peer_token,
 )
 
 
@@ -134,7 +143,38 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AuthRes
         # Lost the race against a concurrent registration for the same phone.
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="手机号已注册") from exc
 
+    sync_user_to_peer(user.phone, user.nickname, user.password_hash)
     return AuthResponse(access_token=create_access_token(user.id, user.token_version), user=user)
+
+
+def _upsert_sso_user(db: Session, phone: str, nickname: str, password_hash: str, *, bump_token_version: bool = False) -> User:
+    user = get_user_by_phone(db, phone)
+    if user is None:
+        user = User(phone=phone, nickname=(nickname or "见闻用户")[:40], password_hash=password_hash)
+        db.add(user)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            user = get_user_by_phone(db, phone)
+            if user is None:
+                raise
+            user.password_hash = password_hash
+            if bump_token_version:
+                user.token_version = int(user.token_version or 0) + 1
+            db.commit()
+    else:
+        changed = False
+        if password_hash and user.password_hash != password_hash:
+            user.password_hash = password_hash
+            changed = True
+        if bump_token_version:
+            user.token_version = int(user.token_version or 0) + 1
+            changed = True
+        if changed:
+            db.commit()
+    db.refresh(user)
+    return user
 
 
 @router.post("/login", response_model=AuthResponse)
@@ -153,6 +193,10 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     limiter.record(ip_key, LOGIN_IP)
 
     user = authenticate_user(db, phone, payload.password)
+    if not user:
+        peer = verify_peer_credentials(phone, payload.password)
+        if peer and peer.get("phone") == phone and peer.get("password_hash"):
+            user = _upsert_sso_user(db, phone, peer.get("nickname") or "见闻用户", peer["password_hash"])
     if not user:
         # Every failure looks the same to the caller, so the response cannot be
         # used to tell "unknown phone" from "wrong password".
@@ -200,4 +244,60 @@ def forgot_password(
     limiter.record(sms_phone_key(payload.phone), SMS_PHONE_INTERVAL)
 
     reset_password(db, user, payload.new_password)
+    sync_user_to_peer(user.phone, user.nickname, user.password_hash, bump_token_version=True)
     return MessageResponse(message="密码已重置，请重新登录")
+
+
+class SsoExchangeRequest(BaseModel):
+    access_token: str = Field(..., min_length=10, max_length=2048)
+
+
+class InternalSyncUserRequest(BaseModel):
+    phone: str = Field(..., min_length=11, max_length=11)
+    nickname: str = Field(default="见闻用户", max_length=40)
+    password_hash: str = Field(..., min_length=20, max_length=255)
+    bump_token_version: bool = False
+
+
+@router.post("/sso-exchange", response_model=AuthResponse)
+def sso_exchange(payload: SsoExchangeRequest, db: Session = Depends(get_db)) -> AuthResponse:
+    """用拙政有效 token 换取见闻 token（同域免登互通）。"""
+    peer = verify_peer_token(payload.access_token)
+    if not peer or not peer.get("phone") or not peer.get("password_hash"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="互通凭证已失效，请重新登录")
+    user = _upsert_sso_user(db, peer["phone"], peer.get("nickname") or "见闻用户", peer["password_hash"])
+    return AuthResponse(access_token=create_access_token(user.id, user.token_version), user=user)
+
+
+@router.post("/internal/verify")
+def internal_verify(payload: LoginRequest, request: Request, db: Session = Depends(get_db)) -> dict:
+    assert_internal_sso_request(request)
+    user = authenticate_user(db, payload.phone, payload.password)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid credentials")
+    return {"phone": user.phone, "nickname": user.nickname, "password_hash": user.password_hash}
+
+
+@router.post("/internal/verify-token")
+def internal_verify_token(payload: SsoExchangeRequest, request: Request, db: Session = Depends(get_db)) -> dict:
+    assert_internal_sso_request(request)
+    token_data = decode_access_token(payload.access_token)
+    if token_data is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid token")
+    user = db.query(User).filter(User.id == token_data.user_id).first()
+    if user is None or int(user.token_version or 0) != token_data.token_version:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid token")
+    return {"phone": user.phone, "nickname": user.nickname, "password_hash": user.password_hash}
+
+
+@router.post("/internal/sync-user")
+def internal_sync_user(payload: InternalSyncUserRequest, request: Request, db: Session = Depends(get_db)) -> dict:
+    assert_internal_sso_request(request)
+    user = _upsert_sso_user(
+        db,
+        payload.phone,
+        payload.nickname,
+        payload.password_hash,
+        bump_token_version=payload.bump_token_version,
+    )
+    return {"ok": True, "user_id": user.id}

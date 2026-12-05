@@ -12,20 +12,24 @@
   const indexEl = document.getElementById('shelf-active-index')
   const captionEl = document.getElementById('shelf-active-caption')
 
-  const SPINE_PALETTES = [
-    { bg: '#7f2c28', deep: '#531b18', accent: '#d8b26e', ink: '#fbf7ef' },
-    { bg: '#1f5f7a', deep: '#143e52', accent: '#d4aa4e', ink: '#f5f8f6' },
-    { bg: '#264d42', deep: '#17322a', accent: '#c8a86d', ink: '#f3f7f4' },
-    { bg: '#30465c', deep: '#1d2d3d', accent: '#d7b46a', ink: '#f4f7fa' },
-    { bg: '#6c4928', deep: '#462e18', accent: '#e0c078', ink: '#faf6ee' },
-    { bg: '#4e3c57', deep: '#322539', accent: '#d6b672', ink: '#f8f5fa' }
-  ]
+  const RANGE_SCALE = 100
+  const MAX_VISIBLE_OFFSET = 3.5
+  const SNAP_DURATION_MS = 260
+  const reducedMotionQuery = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null
 
   let books = []
-  let activeIndex = 0
+  let bookNodes = []
+  let scrollPos = 0
+  let activeInt = -1
   let dragState = null
+  let isScrubbingRange = false
   let suppressClickUntil = 0
-  let wheelCooldown = 0
+  let renderRaf = 0
+  let snapRaf = 0
+  let snapState = null
+  let wheelSnapTimer = 0
 
   function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -64,14 +68,6 @@
     return parts.length ? `${api.baseUrl()}/static/images/${parts.join('/')}` : ''
   }
 
-  function paletteFor(book, index) {
-    const key = String(book.category || '')
-    if (key.includes('党章') || key.includes('团章')) return SPINE_PALETTES[0]
-    if (key.includes('思想') || key.includes('党史')) return SPINE_PALETTES[1]
-    if (key.includes('原典') || key.includes('文选')) return SPINE_PALETTES[2]
-    return SPINE_PALETTES[index % SPINE_PALETTES.length]
-  }
-
   function saveLastReadBook(book) {
     if (!book || !book.book_id) return
     writeJson('jianwen_last_read_book', {
@@ -87,82 +83,210 @@
     location.href = `reader.html?book=${encodeURIComponent(book.book_id)}&v=20261122-3`
   }
 
-  function layoutMetrics() {
-    const styles = getComputedStyle(document.querySelector('.shelf-page'))
-    const num = (name, fallback) => parseFloat(styles.getPropertyValue(name)) || fallback
-    return {
-      slotW: num('--slot-w', 62),
-      activeW: num('--slot-active-w', 272),
-      gap: num('--slot-gap', 10)
+  function clampPos(pos) {
+    if (!books.length) return 0
+    return Math.max(0, Math.min(books.length - 1, Number(pos) || 0))
+  }
+
+  function getMetrics() {
+    const compact = window.innerWidth <= 680 || (viewportEl && viewportEl.clientWidth <= 620)
+    if (compact) {
+      return { stepX: 56, extraGap: 80, pullZ: 92, pullY: -8, dragPxPerBook: 76 }
     }
+    return { stepX: 74, extraGap: 108, pullZ: 118, pullY: -12, dragPxPerBook: 92 }
   }
 
-  function centerTrack(instant) {
-    if (!books.length || !viewportEl) return
-    const { slotW, activeW, gap } = layoutMetrics()
-    const viewportWidth = viewportEl.clientWidth
-    const activeCenter = activeIndex * (slotW + gap) + activeW / 2
-    const offset = viewportWidth / 2 - activeCenter
-    if (instant) trackEl.classList.add('is-instant')
-    trackEl.style.transform = `translate3d(${Math.round(offset)}px, 0, 0)`
-    if (instant) {
-      void trackEl.offsetWidth
-      trackEl.classList.remove('is-instant')
+  // Exact cubic-bezier(0.22, 1, 0.36, 1) easing
+  function sampleBezierX(t) {
+    const u = 1 - t
+    return 3 * u * u * t * 0.22 + 3 * u * t * t * 0.36 + t * t * t
+  }
+
+  function sampleBezierDX(t) {
+    const u = 1 - t
+    return 3 * u * u * 0.22 + 6 * u * t * (0.36 - 0.22) + 3 * t * t * (1 - 0.36)
+  }
+
+  function easeSnap(progress) {
+    if (progress <= 0) return 0
+    if (progress >= 1) return 1
+    let t = progress
+    for (let i = 0; i < 5; i++) {
+      const err = sampleBezierX(t) - progress
+      if (Math.abs(err) < 1e-4) break
+      const dx = sampleBezierDX(t)
+      if (Math.abs(dx) < 1e-5) break
+      t -= err / dx
     }
+    t = Math.max(0, Math.min(1, t))
+    const u = 1 - t
+    return 3 * u * u * t + 3 * u * t * t + t * t * t
   }
 
-  function updateRangeVisual() {
-    const max = Math.max(1, books.length - 1)
-    const pct = books.length > 1 ? (activeIndex / max) * 100 : 0
-    rangeEl.style.setProperty('--range-pct', `${pct.toFixed(2)}%`)
-  }
-
-  function updateHeaderAndCaption() {
-    const book = books[activeIndex]
-    if (!book) return
-    const total = String(books.length).padStart(2, '0')
-    const current = String(activeIndex + 1).padStart(2, '0')
-    indexEl.textContent = `${current} / ${total}`
-    titleEl.textContent = book.title || '经典原典'
-    const parts = [book.author, book.category, '点击封面开始阅读'].filter(Boolean)
-    captionEl.textContent = parts.join(' · ')
-  }
-
-  function setActiveIndex(nextIndex, options = {}) {
+  function updateUIState() {
     if (!books.length) return
-    const clamped = Math.max(0, Math.min(books.length - 1, Number(nextIndex) || 0))
-    const changed = clamped !== activeIndex || options.force
-    activeIndex = clamped
+    const nearest = Math.max(0, Math.min(books.length - 1, Math.round(scrollPos)))
 
-    if (rangeEl.value !== String(activeIndex)) rangeEl.value = String(activeIndex)
-    updateRangeVisual()
-    updateHeaderAndCaption()
+    if (!isScrubbingRange) {
+      const sliderVal = Math.round(scrollPos * RANGE_SCALE)
+      if (rangeEl.value !== String(sliderVal)) rangeEl.value = String(sliderVal)
+    }
+    const pct = books.length > 1 ? (scrollPos / (books.length - 1)) * 100 : 0
+    rangeEl.style.setProperty('--range-pct', `${pct.toFixed(2)}%`)
 
-    if (changed) {
-      const items = trackEl.children
-      for (let i = 0; i < items.length; i++) {
-        const isCurrent = i === activeIndex
-        items[i].classList.toggle('is-active', isCurrent)
-        items[i].setAttribute('aria-pressed', String(isCurrent))
+    if (nearest !== activeInt) {
+      if (activeInt >= 0 && bookNodes[activeInt]) {
+        bookNodes[activeInt].el.classList.remove('is-active')
+        bookNodes[activeInt].el.setAttribute('aria-pressed', 'false')
+      }
+      activeInt = nearest
+      if (bookNodes[activeInt]) {
+        bookNodes[activeInt].el.classList.add('is-active')
+        bookNodes[activeInt].el.setAttribute('aria-pressed', 'true')
+      }
+
+      const book = books[activeInt]
+      const total = String(books.length).padStart(2, '0')
+      const current = String(activeInt + 1).padStart(2, '0')
+      indexEl.textContent = `${current} / ${total}`
+      titleEl.textContent = book.title || '经典原典'
+      const parts = [book.author, book.category, '点击封面开始阅读'].filter(Boolean)
+      captionEl.textContent = parts.join(' · ')
+    }
+  }
+
+  function applyShelfFrame() {
+    renderRaf = 0
+    if (!books.length) return
+
+    const m = getMetrics()
+    for (let i = 0; i < bookNodes.length; i++) {
+      const node = bookNodes[i]
+      const offset = i - scrollPos
+      const absOffset = Math.abs(offset)
+
+      if (absOffset > MAX_VISIBLE_OFFSET) {
+        if (node.visible) {
+          node.el.style.visibility = 'hidden'
+          node.el.style.pointerEvents = 'none'
+          node.visible = false
+        }
+        continue
+      }
+
+      if (!node.visible) {
+        node.el.style.visibility = 'visible'
+        node.el.style.pointerEvents = 'auto'
+        node.visible = true
+      }
+
+      const t = Math.min(1, absOffset)
+      const pull = 1 - t * t * (3 - 2 * t)
+      const tx = offset * m.stepX + Math.tanh(offset * 1.55) * m.extraGap
+      const recedeZ = Math.max(0, absOffset - 1) * 18
+      const tz = pull * m.pullZ - recedeZ
+      const ty = pull * m.pullY
+      const ry = 66 - pull * 52
+      const scale = Math.max(0.8, 0.94 + pull * 0.06 - Math.max(0, absOffset - 1) * 0.035)
+      const opacity = absOffset <= 2.4 ? 1 : Math.max(0, 1 - (absOffset - 2.4) / 1.1)
+
+      node.el.style.transform = `translate3d(${tx.toFixed(2)}px, 0, ${tz.toFixed(2)}px)`
+      node.boxEl.style.transform = `translate3d(0, ${ty.toFixed(2)}px, 0) rotateY(${ry.toFixed(2)}deg) scale(${scale.toFixed(4)})`
+      node.el.style.setProperty('--book-opacity', opacity.toFixed(3))
+
+      const shadowOpacity = (0.45 + pull * 0.45) * opacity
+      const shadowScale = 0.44 + pull * 0.66
+      node.shadowEl.style.transform = `translate3d(-50%, 0, 0) scaleX(${shadowScale.toFixed(3)})`
+      node.shadowEl.style.opacity = shadowOpacity.toFixed(3)
+
+      const zIndex = 50 - Math.round(absOffset * 10)
+      if (zIndex !== node.zIndex) {
+        node.el.style.zIndex = String(zIndex)
+        node.zIndex = zIndex
       }
     }
-    centerTrack(Boolean(options.instant))
+
+    updateUIState()
+  }
+
+  function scheduleRender() {
+    if (!renderRaf) {
+      renderRaf = requestAnimationFrame(applyShelfFrame)
+    }
+  }
+
+  function cancelSnap() {
+    if (snapRaf) {
+      cancelAnimationFrame(snapRaf)
+      snapRaf = 0
+    }
+    snapState = null
+  }
+
+  function setScrollPos(pos, immediate) {
+    scrollPos = clampPos(pos)
+    updateUIState()
+    if (immediate) {
+      if (renderRaf) {
+        cancelAnimationFrame(renderRaf)
+        renderRaf = 0
+      }
+      applyShelfFrame()
+    } else {
+      scheduleRender()
+    }
+  }
+
+  function stepSnap(now) {
+    if (!snapState) {
+      snapRaf = 0
+      return
+    }
+    const elapsed = now - snapState.startTime
+    const rawProgress = snapState.duration > 0 ? Math.min(1, elapsed / snapState.duration) : 1
+    const eased = easeSnap(rawProgress)
+    scrollPos = snapState.startPos + (snapState.targetPos - snapState.startPos) * eased
+    applyShelfFrame()
+
+    if (rawProgress < 1) {
+      snapRaf = requestAnimationFrame(stepSnap)
+    } else {
+      scrollPos = snapState.targetPos
+      snapState = null
+      snapRaf = 0
+      applyShelfFrame()
+    }
+  }
+
+  function snapTo(targetIndex, options = {}) {
+    if (!books.length) return
+    cancelSnap()
+    const target = Math.max(0, Math.min(books.length - 1, Math.round(targetIndex)))
+    const instant = Boolean(options.instant) || (reducedMotionQuery && reducedMotionQuery.matches)
+    if (instant || Math.abs(target - scrollPos) < 0.002) {
+      setScrollPos(target, true)
+      return
+    }
+    snapState = {
+      startPos: scrollPos,
+      targetPos: target,
+      startTime: performance.now(),
+      duration: SNAP_DURATION_MS
+    }
+    snapRaf = requestAnimationFrame(stepSnap)
   }
 
   function renderBooks() {
     const fragment = document.createDocumentFragment()
+    bookNodes = []
+
     books.forEach((book, index) => {
-      const palette = paletteFor(book, index)
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'shelf-book'
       button.dataset.index = String(index)
-      button.setAttribute('aria-pressed', String(index === activeIndex))
+      button.setAttribute('aria-pressed', 'false')
       button.setAttribute('aria-label', `${book.title || '经典书籍'}，点击选择或打开阅读`)
-      button.style.setProperty('--spine-bg', palette.bg)
-      button.style.setProperty('--spine-deep', palette.deep)
-      button.style.setProperty('--spine-accent', palette.accent)
-      button.style.setProperty('--spine-ink', palette.ink)
 
       const src = imageUrl(book.cover_image)
       const numLabel = String(index + 1).padStart(2, '0')
@@ -172,12 +296,22 @@
         : fallbackHtml
 
       button.innerHTML = `<span class="shelf-book-shadow" aria-hidden="true"></span><span class="shelf-book-box"><span class="shelf-face shelf-face-front">${frontMedia}</span><span class="shelf-face shelf-face-spine" aria-hidden="true"><span class="shelf-spine-band"></span><span class="shelf-spine-title">${escapeHtml(book.title)}</span><span class="shelf-spine-num">${numLabel}</span></span><span class="shelf-face shelf-face-pages" aria-hidden="true"></span><span class="shelf-face shelf-face-back" aria-hidden="true"></span></span>`
+
+      const shadowEl = button.querySelector('.shelf-book-shadow')
+      const boxEl = button.querySelector('.shelf-book-box')
+      bookNodes.push({
+        el: button,
+        boxEl,
+        shadowEl,
+        visible: true,
+        zIndex: -1
+      })
       fragment.append(button)
     })
 
     trackEl.replaceChildren(fragment)
     rangeEl.min = '0'
-    rangeEl.max = String(Math.max(0, books.length - 1))
+    rangeEl.max = String(Math.max(0, (books.length - 1) * RANGE_SCALE))
     rangeEl.step = '1'
     rangeEl.disabled = books.length <= 1
   }
@@ -251,6 +385,7 @@
   }
 
   async function init() {
+    cancelSnap()
     statusEl.hidden = false
     statusEl.textContent = '正在陈列经典原典…'
     viewportEl.hidden = true
@@ -268,12 +403,13 @@
         return
       }
 
-      activeIndex = await resolveInitialIndex(books)
+      const initialIndex = await resolveInitialIndex(books)
+      activeInt = -1
       renderBooks()
       statusEl.hidden = true
       viewportEl.hidden = false
       controlsEl.hidden = false
-      setActiveIndex(activeIndex, { force: true, instant: true })
+      setScrollPos(initialIndex, true)
     } catch (error) {
       titleEl.textContent = '加载失败'
       showStatus('经典书架暂时无法打开', error?.message || '请检查网络后重试。', true)
@@ -286,22 +422,60 @@
     if (!item) return
     const index = Number(item.dataset.index)
     if (!Number.isInteger(index) || index < 0 || index >= books.length) return
-    if (index === activeIndex) openReader(books[index])
-    else setActiveIndex(index)
+    const currentCenter = Math.round(scrollPos)
+    if (index === currentCenter && Math.abs(scrollPos - index) < 0.25) {
+      openReader(books[index])
+    } else {
+      snapTo(index)
+    }
   })
 
   rangeEl.addEventListener('input', () => {
-    setActiveIndex(Number(rangeEl.value))
+    if (!books.length) return
+    cancelSnap()
+    isScrubbingRange = true
+    setScrollPos(Number(rangeEl.value) / RANGE_SCALE)
+  })
+
+  function finishRangeScrub() {
+    if (!books.length || !isScrubbingRange) return
+    isScrubbingRange = false
+    snapTo(Math.round(scrollPos))
+  }
+
+  rangeEl.addEventListener('change', finishRangeScrub)
+  rangeEl.addEventListener('pointerup', finishRangeScrub)
+
+  rangeEl.addEventListener('keydown', event => {
+    if (!books.length) return
+    const current = Math.round(scrollPos)
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      snapTo(current - 1)
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      snapTo(current + 1)
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      snapTo(0)
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      snapTo(books.length - 1)
+    }
   })
 
   viewportEl.addEventListener('pointerdown', event => {
-    if (event.button && event.button !== 0) return
+    if (event.pointerType === 'mouse' && event.button !== 0) return
     if (!books.length) return
+    cancelSnap()
     dragState = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      startIndex: activeIndex,
+      lastX: event.clientX,
+      lastTime: performance.now(),
+      velocity: 0,
+      startPos: scrollPos,
       moved: false
     }
   })
@@ -310,22 +484,42 @@
     if (!dragState || event.pointerId !== dragState.pointerId) return
     const dx = event.clientX - dragState.startX
     const dy = event.clientY - dragState.startY
+
     if (!dragState.moved) {
-      if (Math.abs(dx) < 8 || Math.abs(dy) > Math.abs(dx) * 1.2) return
+      if (Math.abs(dy) > Math.abs(dx) * 1.25 && Math.abs(dy) >= 8) {
+        dragState = null
+        return
+      }
+      if (Math.abs(dx) < 6) return
       dragState.moved = true
       viewportEl.classList.add('is-dragging')
       try { viewportEl.setPointerCapture(event.pointerId) } catch {}
     }
-    const step = Math.round(-dx / 64)
-    const target = Math.max(0, Math.min(books.length - 1, dragState.startIndex + step))
-    if (target !== activeIndex) setActiveIndex(target)
+
+    const now = performance.now()
+    const dt = Math.max(1, now - dragState.lastTime)
+    const instantVelocity = (event.clientX - dragState.lastX) / dt
+    dragState.velocity = dragState.velocity * 0.65 + instantVelocity * 0.35
+    dragState.lastX = event.clientX
+    dragState.lastTime = now
+
+    const { dragPxPerBook } = getMetrics()
+    setScrollPos(dragState.startPos - dx / dragPxPerBook)
   })
 
   function finishDrag(event) {
     if (!dragState || event.pointerId !== dragState.pointerId) return
-    if (dragState.moved) suppressClickUntil = Date.now() + 180
+    const wasMoved = dragState.moved
+    const velocity = performance.now() - dragState.lastTime > 80 ? 0 : dragState.velocity
     viewportEl.classList.remove('is-dragging')
     dragState = null
+
+    if (wasMoved) {
+      suppressClickUntil = Date.now() + 220
+      const { dragPxPerBook } = getMetrics()
+      const momentumBooks = Math.max(-1.2, Math.min(1.2, -(velocity * 120) / dragPxPerBook))
+      snapTo(Math.round(scrollPos + momentumBooks))
+    }
   }
 
   viewportEl.addEventListener('pointerup', finishDrag)
@@ -333,18 +527,20 @@
 
   viewportEl.addEventListener('wheel', event => {
     if (!books.length) return
-    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 12) return
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 2) return
     event.preventDefault()
-    const now = Date.now()
-    if (now < wheelCooldown) return
-    wheelCooldown = now + 180
-    const delta = event.deltaX > 0 ? 1 : -1
-    setActiveIndex(activeIndex + delta)
+    cancelSnap()
+    const { dragPxPerBook } = getMetrics()
+    setScrollPos(scrollPos + event.deltaX / (dragPxPerBook * 1.35))
+    clearTimeout(wheelSnapTimer)
+    wheelSnapTimer = setTimeout(() => {
+      snapTo(Math.round(scrollPos))
+    }, 140)
   }, { passive: false })
 
-  window.addEventListener('resize', () => centerTrack(true))
+  window.addEventListener('resize', scheduleRender)
   if (typeof ResizeObserver === 'function' && stageEl) {
-    new ResizeObserver(() => centerTrack(true)).observe(stageEl)
+    new ResizeObserver(scheduleRender).observe(stageEl)
   }
 
   init()

@@ -48,6 +48,65 @@ export function clampShelfIndex(index, total) {
 }
 
 /**
+ * Clamp continuous scrollPos to [0, total - 1] with optional rubber-band overscroll.
+ */
+export function clampScrollPos(scrollPos, total) {
+  const count = Number(total)
+  if (!Number.isFinite(count) || count <= 1) return 0
+  const max = Math.floor(count) - 1
+  const numeric = Number(scrollPos)
+  if (!Number.isFinite(numeric)) return 0
+  if (numeric < 0) return 0
+  if (numeric > max) return max
+  return numeric
+}
+
+/**
+ * Apply subtle non-looping rubber-band resistance past the first/last book during drag.
+ */
+export function applyShelfRubberBand(rawPos, total, maxOverscroll = 0.28) {
+  const count = Number(total)
+  if (!Number.isFinite(count) || count <= 1) return 0
+  const numeric = Number(rawPos)
+  if (!Number.isFinite(numeric)) return 0
+  const max = Math.floor(count) - 1
+  if (numeric < 0) return Math.max(-maxOverscroll, numeric * 0.25)
+  if (numeric > max) return max + Math.min(maxOverscroll, (numeric - max) * 0.25)
+  return numeric
+}
+
+/**
+ * Interpolate GPU-composited 3D transform and opacity for a book slot at continuous scrollPos.
+ */
+export function computeShelfBookTransform(index, scrollPos) {
+  const pos = Number.isFinite(Number(scrollPos)) ? Number(scrollPos) : 0
+  const offset = Number(index) - pos
+  const abs = Math.abs(offset)
+  const focus = Math.max(0, 1 - abs)
+  const sign = offset === 0 ? 0 : (offset > 0 ? 1 : -1)
+  const x = sign * (Math.min(abs, 1) * 148 + Math.max(0, abs - 1) * 62)
+  const z = -55 + focus * 105
+  const rotY = offset === 0 ? 0 : (offset > 0 ? Math.min(54, abs * 52) : -Math.min(54, abs * 52))
+  const scale = 0.8 + focus * 0.24
+  const visible = abs <= 3.2
+  const opacity = visible ? Math.max(0.35, 1 - abs * 0.22) : 0
+  const zIndex = Math.round(100 - abs * 10)
+  return { offset, abs, focus, x, z, rotY, scale, opacity, visible, zIndex }
+}
+
+/**
+ * Compute target integer book index from current scrollPos and release velocity (books/ms).
+ */
+export function resolveSnapTarget(scrollPos, velocity, total) {
+  const count = Number(total)
+  if (!Number.isFinite(count) || count <= 0) return 0
+  const pos = Number.isFinite(Number(scrollPos)) ? Number(scrollPos) : 0
+  const v = Number.isFinite(Number(velocity)) ? Number(velocity) : 0
+  const momentum = Math.max(-1.5, Math.min(1.5, v * 140))
+  return clampShelfIndex(Math.round(pos + momentum), count)
+}
+
+/**
  * Persist the last read/selected classic book to local storage.
  */
 export function saveLocalLastRead(bookId, title = '', storage = getStorage()) {

@@ -30,47 +30,47 @@
       v-else
       class="shelf-stage"
       @touchstart="onStageTouchStart"
+      @touchmove.stop.prevent="onStageTouchMove"
       @touchend="onStageTouchEnd"
+      @touchcancel="onStageTouchCancel"
     >
       <view class="shelf-ambient-glow"></view>
 
-      <view class="shelf-track" :style="trackStyle">
-        <view
-          v-for="(book, index) in books"
-          :key="book.bookId || index"
-          :class="['shelf-book-slot', index === activeIndex ? 'is-active' : '']"
-          @click="onBookTap(index)"
-        >
-          <view class="book-3d">
-            <view :class="['book-face-spine', spineThemeClass(index)]">
-              <view class="spine-band-top"></view>
-              <text class="spine-title">{{ book.title }}</text>
-              <view class="spine-band-bottom">
-                <text class="spine-no">{{ formatIndex(index) }}</text>
-              </view>
+      <view
+        v-for="(book, index) in books"
+        :key="book.bookId || index"
+        :class="['shelf-book-slot', index === displayIndex ? 'is-active' : '', dragging ? 'is-dragging' : '']"
+        :style="bookStyle(index)"
+        @click="onBookTap(index)"
+      >
+        <view class="book-3d" :style="book3dStyle(index)">
+          <view class="book-face-spine">
+            <view class="spine-band-top"></view>
+            <text class="spine-title">{{ book.title }}</text>
+            <view class="spine-band-bottom">
+              <text class="spine-no">{{ formatIndex(index) }}</text>
             </view>
-
-            <view class="book-face-front">
-              <image
-                v-if="book.coverImage"
-                class="book-cover-img"
-                :src="book.coverImage"
-                mode="aspectFill"
-              />
-              <view v-else :class="['book-cover-fallback', spineThemeClass(index)]">
-                <text class="fallback-category">{{ book.category || '经典文献' }}</text>
-                <text class="fallback-title">{{ book.title }}</text>
-                <text class="fallback-author">{{ book.author }}</text>
-              </view>
-              <view class="book-cover-hinge"></view>
-              <view class="book-cover-sheen"></view>
-              <view v-if="index !== activeIndex" class="book-cover-dim"></view>
-            </view>
-
-            <view class="book-face-pages"></view>
           </view>
-          <view class="book-floor-shadow"></view>
+
+          <view class="book-face-front">
+            <image
+              v-if="book.coverImage"
+              class="book-cover-img"
+              :src="book.coverImage"
+              mode="aspectFill"
+            />
+            <view v-else class="book-cover-fallback">
+              <text class="fallback-category">{{ book.category || '经典文献' }}</text>
+              <text class="fallback-title">{{ book.title }}</text>
+              <text class="fallback-author">{{ book.author }}</text>
+            </view>
+            <view class="book-cover-hinge"></view>
+            <view class="book-cover-sheen"></view>
+          </view>
+
+          <view class="book-face-pages"></view>
         </view>
+        <view class="book-floor-shadow"></view>
       </view>
 
       <view class="shelf-ledge"></view>
@@ -89,15 +89,15 @@
         <slider
           class="shelf-slider"
           :min="0"
-          :max="Math.max(books.length - 1, 0)"
+          :max="Math.max((books.length - 1) * 100, 0)"
           :step="1"
-          :value="activeIndex"
+          :value="sliderValue"
           :disabled="books.length <= 1"
           :active-color="darkMode ? '#7EB8D1' : '#1F5F7A'"
           :background-color="darkMode ? 'rgba(126, 184, 209, 0.2)' : 'rgba(31, 95, 122, 0.14)'"
           :block-color="darkMode ? '#D4AA4E' : '#1F5F7A'"
           block-size="22"
-          @changing="onSliderChange"
+          @changing="onSliderChanging"
           @change="onSliderChange"
         />
         <view class="shelf-slider-ticks">
@@ -112,18 +112,26 @@
 
 <script>
 import { getAuthToken, getClassicBooks, getReadingPositions } from '@/utils/api.js'
-import { clampShelfIndex, loadLocalLastRead, resolveInitialBookIndex, saveLocalLastRead } from '@/utils/bookshelf-state.js'
+import {
+  applyShelfRubberBand,
+  clampScrollPos,
+  clampShelfIndex,
+  computeShelfBookTransform,
+  loadLocalLastRead,
+  resolveInitialBookIndex,
+  resolveSnapTarget,
+  saveLocalLastRead
+} from '@/utils/bookshelf-state.js'
 
-const SLOT_WIDTH = 82
-const SLOT_GAP = 10
-const ACTIVE_SLOT_WIDTH = 216
-const SWIPE_THRESHOLD_PX = 36
+const DRAG_PIXELS_PER_BOOK = 150
 
 export default {
   data() {
     return {
       books: [],
       activeIndex: 0,
+      scrollPos: 0,
+      dragging: false,
       loading: true,
       loadError: '',
       darkMode: false,
@@ -131,18 +139,18 @@ export default {
     }
   },
   computed: {
+    displayIndex() {
+      return clampShelfIndex(Math.round(this.scrollPos), this.books.length)
+    },
     activeBook() {
-      return this.books[this.activeIndex] || null
+      return this.books[this.displayIndex] || null
     },
     activeCounter() {
       if (!this.books.length) return '00 / 00'
-      return `${this.formatIndex(this.activeIndex)} / ${this.formatIndex(this.books.length - 1)}`
+      return `${this.formatIndex(this.displayIndex)} / ${this.formatIndex(this.books.length - 1)}`
     },
-    trackStyle() {
-      const centerOffset = this.activeIndex * (SLOT_WIDTH + SLOT_GAP) + ACTIVE_SLOT_WIDTH / 2
-      return {
-        transform: `translate3d(${-centerOffset}px, -50%, 0)`
-      }
+    sliderValue() {
+      return Math.round(clampScrollPos(this.scrollPos, this.books.length) * 100)
     }
   },
   onLoad() {
@@ -165,10 +173,13 @@ export default {
         ])
         this.books = Array.isArray(books) ? books : []
         const localLastRead = loadLocalLastRead()
-        this.activeIndex = clampShelfIndex(
+        const initialIndex = clampShelfIndex(
           resolveInitialBookIndex(this.books, localLastRead, remotePositions),
           this.books.length
         )
+        this.dragging = false
+        this.activeIndex = initialIndex
+        this.scrollPos = initialIndex
       } catch (error) {
         this.loadError = error.message || '请检查网络后重试'
       } finally {
@@ -179,47 +190,124 @@ export default {
       const num = Math.max(1, Number(index) + 1)
       return String(num).padStart(2, '0')
     },
-    spineThemeClass(index) {
-      return `spine-theme-${index % 6}`
+    bookStyle(index) {
+      const t = computeShelfBookTransform(index, this.scrollPos)
+      return {
+        transform: `translate3d(${t.x.toFixed(2)}px, 0, ${t.z.toFixed(2)}px) scale(${t.scale.toFixed(4)})`,
+        opacity: t.opacity.toFixed(3),
+        zIndex: t.zIndex,
+        visibility: t.visible ? 'visible' : 'hidden',
+        pointerEvents: t.visible ? 'auto' : 'none'
+      }
+    },
+    book3dStyle(index) {
+      const t = computeShelfBookTransform(index, this.scrollPos)
+      return {
+        transform: `rotateY(${t.rotY.toFixed(2)}deg)`
+      }
+    },
+    onSliderChanging(event) {
+      const raw = Number(event?.detail?.value)
+      if (!Number.isFinite(raw)) return
+      this.dragging = true
+      this.scrollPos = clampScrollPos(raw / 100, this.books.length)
+      this.activeIndex = clampShelfIndex(Math.round(this.scrollPos), this.books.length)
     },
     onSliderChange(event) {
-      const next = clampShelfIndex(event?.detail?.value, this.books.length)
-      if (next !== this.activeIndex) {
-        this.activeIndex = next
-      }
+      const raw = Number(event?.detail?.value)
+      const next = Number.isFinite(raw) ? raw / 100 : this.scrollPos
+      const target = clampShelfIndex(Math.round(next), this.books.length)
+      this.dragging = false
+      this.scrollPos = target
+      this.activeIndex = target
     },
     onStageTouchStart(event) {
       const touch = event?.touches?.[0] || event?.changedTouches?.[0]
       if (!touch) return
       this._touchStartX = touch.clientX
       this._touchStartY = touch.clientY
-      this._justSwiped = false
+      this._startScrollPos = this.scrollPos
+      this._lastTouchX = touch.clientX
+      this._lastTouchTime = Date.now()
+      this._velocity = 0
+      this._gestureLock = ''
+      this._moved = false
     },
-    onStageTouchEnd(event) {
-      if (typeof this._touchStartX !== 'number') return
-      const touch = event?.changedTouches?.[0]
+    onStageTouchMove(event) {
+      if (typeof this._touchStartX !== 'number' || this.books.length <= 1) return
+      const touch = event?.touches?.[0] || event?.changedTouches?.[0]
       if (!touch) return
-      const dx = touch.clientX - this._touchStartX
-      const dy = touch.clientY - (this._touchStartY || 0)
+      const totalDx = touch.clientX - this._touchStartX
+      const totalDy = touch.clientY - (this._touchStartY || 0)
+
+      if (!this._gestureLock) {
+        if (Math.abs(totalDx) < 6 && Math.abs(totalDy) < 6) return
+        if (Math.abs(totalDx) >= Math.abs(totalDy) * 0.9) {
+          this._gestureLock = 'horizontal'
+          this.dragging = true
+          this._moved = true
+        } else {
+          this._gestureLock = 'vertical'
+          return
+        }
+      }
+
+      if (this._gestureLock !== 'horizontal') return
+
+      const now = Date.now()
+      const dt = now - (this._lastTouchTime || now)
+      const stepDx = touch.clientX - (this._lastTouchX ?? touch.clientX)
+      if (dt > 0) {
+        const instVelocity = (-stepDx / DRAG_PIXELS_PER_BOOK) / dt
+        this._velocity = (this._velocity || 0) * 0.55 + instVelocity * 0.45
+      }
+      this._lastTouchX = touch.clientX
+      this._lastTouchTime = now
+
+      const rawPos = this._startScrollPos - totalDx / DRAG_PIXELS_PER_BOOK
+      this.scrollPos = applyShelfRubberBand(rawPos, this.books.length)
+      this.activeIndex = clampShelfIndex(Math.round(this.scrollPos), this.books.length)
+    },
+    finishStageDrag() {
+      if (typeof this._touchStartX !== 'number') return
+      const wasMoved = this._moved
+      const idleMs = Date.now() - (this._lastTouchTime || 0)
+      const velocity = idleMs > 90 ? 0 : (this._velocity || 0)
+
       this._touchStartX = null
       this._touchStartY = null
-      if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy) * 1.15) return
+      this._gestureLock = ''
+      this._moved = false
+      this._velocity = 0
+
+      if (!wasMoved) {
+        this.dragging = false
+        return
+      }
 
       this._justSwiped = true
       setTimeout(() => {
         this._justSwiped = false
       }, 120)
 
-      const delta = dx < 0 ? 1 : -1
-      const next = clampShelfIndex(this.activeIndex + delta, this.books.length)
-      if (next !== this.activeIndex) {
-        this.activeIndex = next
-      }
+      const target = resolveSnapTarget(this.scrollPos, velocity, this.books.length)
+      this.dragging = false
+      this.scrollPos = target
+      this.activeIndex = target
+    },
+    onStageTouchEnd() {
+      this.finishStageDrag()
+    },
+    onStageTouchCancel() {
+      this.finishStageDrag()
     },
     onBookTap(index) {
       if (this._justSwiped) return
       const targetIndex = clampShelfIndex(index, this.books.length)
-      if (targetIndex !== this.activeIndex) {
+      const currentIndex = this.displayIndex
+      if (targetIndex !== currentIndex || Math.abs(this.scrollPos - currentIndex) > 0.08) {
+        this.dragging = false
+        this.scrollPos = targetIndex
         this.activeIndex = targetIndex
         return
       }
@@ -250,9 +338,8 @@ export default {
   padding: calc(28rpx + env(safe-area-inset-top)) 0 calc(32rpx + env(safe-area-inset-bottom));
   overflow: hidden;
   background:
-    radial-gradient(circle at 18% 8%, rgba(214, 184, 112, 0.3) 0, rgba(214, 184, 112, 0) 320rpx),
-    radial-gradient(circle at 86% 18%, rgba(31, 95, 122, 0.2) 0, rgba(31, 95, 122, 0) 360rpx),
-    linear-gradient(180deg, #F8F5EC 0%, #EDF5F7 54%, #F4EFE4 100%) !important;
+    radial-gradient(circle at 18% 8%, rgba(214, 184, 112, 0.24) 0, rgba(214, 184, 112, 0) 320rpx),
+    linear-gradient(180deg, #F8F5EC 0%, #F2EFE8 54%, #F4EFE4 100%) !important;
 }
 
 /* #ifdef APP-PLUS */
@@ -279,11 +366,10 @@ export default {
   max-width: calc(100% - 96rpx);
   min-width: 0;
   padding: 12rpx 22rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.88);
+  border: 1rpx solid rgba(255, 255, 255, 0.9);
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 14rpx 34rpx rgba(20, 33, 43, 0.08);
-  backdrop-filter: blur(12rpx);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 6rpx 18rpx rgba(20, 33, 43, 0.08);
 }
 
 .shelf-title-text {
@@ -353,50 +439,38 @@ export default {
   overflow: hidden;
   perspective: 1120px;
   perspective-origin: 50% 48%;
+  touch-action: pan-y;
 }
 
 .shelf-ambient-glow {
   position: absolute;
   left: 50%;
-  top: 48%;
-  width: 520rpx;
-  height: 520rpx;
+  top: 50%;
+  width: 480rpx;
+  height: 480rpx;
   border-radius: 999rpx;
   transform: translate(-50%, -50%);
-  background: radial-gradient(circle, rgba(212, 170, 78, 0.22) 0%, rgba(31, 95, 122, 0.1) 46%, rgba(31, 95, 122, 0) 72%);
+  background: radial-gradient(circle, rgba(212, 170, 78, 0.16) 0%, rgba(212, 170, 78, 0) 70%);
   pointer-events: none;
 }
 
-.shelf-track {
-  position: absolute;
-  top: 49%;
-  left: 50%;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  width: max-content;
-  transform-style: preserve-3d;
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 .shelf-book-slot {
-  position: relative;
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 82px;
-  height: 274px;
-  transform-style: preserve-3d;
-  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 2;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 168px;
+  height: 244px;
+  margin-left: -84px;
+  margin-top: -122px;
+  perspective: 1120px;
+  perspective-origin: 50% 50%;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  will-change: transform, opacity;
 }
 
-.shelf-book-slot.is-active {
-  width: 216px;
-  z-index: 20;
+.shelf-book-slot.is-dragging,
+.shelf-book-slot.is-dragging .book-3d {
+  transition: none !important;
 }
 
 .book-3d {
@@ -404,15 +478,8 @@ export default {
   width: 168px;
   height: 244px;
   transform-style: preserve-3d;
-  transform: translateZ(-70px) rotateY(66deg) scale(0.86);
-  opacity: 0.88;
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
-}
-
-.shelf-book-slot.is-active .book-3d {
-  transform: translateZ(60px) rotateY(14deg) scale(1.04);
-  opacity: 1;
 }
 
 .book-face-front {
@@ -420,25 +487,18 @@ export default {
   inset: 0;
   border-radius: 4px 10px 10px 4px;
   overflow: hidden;
-  background: #E9E2D2;
+  background: #F7F5F0;
+  border: 1px solid rgba(212, 205, 192, 0.72);
   transform: translateZ(20px);
-  box-shadow:
-    0 18px 36px rgba(18, 32, 43, 0.24),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+  box-shadow: 0 10px 22px rgba(24, 30, 36, 0.14);
   backface-visibility: hidden;
-}
-
-.shelf-book-slot.is-active .book-face-front {
-  box-shadow:
-    0 26px 56px rgba(16, 36, 48, 0.34),
-    0 8px 18px rgba(16, 36, 48, 0.16),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.44);
 }
 
 .book-cover-img {
   width: 100%;
   height: 100%;
   display: block;
+  background: #F7F5F0;
 }
 
 .book-cover-fallback {
@@ -448,27 +508,28 @@ export default {
   width: 100%;
   height: 100%;
   padding: 20px 16px;
+  background: #F7F5F0;
 }
 
 .fallback-category {
   align-self: flex-start;
   padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
-  color: #F4EFE4;
+  background: rgba(74, 78, 84, 0.08);
+  color: #5C626B;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .fallback-title {
-  color: #FFFFFF;
+  color: #1F2429;
   font-size: 17px;
   line-height: 1.35;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .fallback-author {
-  color: rgba(244, 239, 228, 0.85);
+  color: #6E737B;
   font-size: 12px;
 }
 
@@ -477,22 +538,15 @@ export default {
   top: 0;
   bottom: 0;
   left: 0;
-  width: 12px;
-  background: linear-gradient(90deg, rgba(16, 29, 40, 0.28), rgba(255, 255, 255, 0.26) 45%, rgba(16, 29, 40, 0));
+  width: 10px;
+  background: linear-gradient(90deg, rgba(84, 76, 64, 0.12) 0%, rgba(255, 255, 255, 0.26) 48%, rgba(84, 76, 64, 0) 100%);
   pointer-events: none;
 }
 
 .book-cover-sheen {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 45%, rgba(16, 29, 40, 0.16) 100%);
-  pointer-events: none;
-}
-
-.book-cover-dim {
-  position: absolute;
-  inset: 0;
-  background: rgba(16, 29, 40, 0.22);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 48%, rgba(40, 35, 28, 0.05) 100%);
   pointer-events: none;
 }
 
@@ -508,43 +562,19 @@ export default {
   justify-content: space-between;
   padding: 14px 4px 12px;
   border-radius: 4px 0 0 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.68);
+  background: linear-gradient(90deg, #EBE6DC 0%, #E5DFD3 52%, #DFD9CC 100%);
   transform-origin: left center;
   transform: translateZ(20px) rotateY(-90deg);
-  box-shadow:
-    inset -3px 0 8px rgba(12, 24, 34, 0.28),
-    inset 2px 0 4px rgba(255, 255, 255, 0.18);
+  box-shadow: inset -2px 0 5px rgba(56, 48, 38, 0.1);
   backface-visibility: hidden;
 }
 
-.spine-theme-0 {
-  background: linear-gradient(180deg, #246A87 0%, #17495E 100%);
-}
-
-.spine-theme-1 {
-  background: linear-gradient(180deg, #A3762A 0%, #7B571B 100%);
-}
-
-.spine-theme-2 {
-  background: linear-gradient(180deg, #325878 0%, #203A52 100%);
-}
-
-.spine-theme-3 {
-  background: linear-gradient(180deg, #2F685E 0%, #1E4740 100%);
-}
-
-.spine-theme-4 {
-  background: linear-gradient(180deg, #7B3B3F 0%, #58272A 100%);
-}
-
-.spine-theme-5 {
-  background: linear-gradient(180deg, #7A5A3B 0%, #563E26 100%);
-}
-
 .spine-band-top {
-  width: 24px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(244, 224, 174, 0.72);
+  width: 20px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(74, 78, 84, 0.18);
 }
 
 .spine-title {
@@ -555,10 +585,10 @@ export default {
   max-height: 170px;
   overflow: hidden;
   padding: 8px 0;
-  color: #F7F2E7;
+  color: #4A4E54;
   font-size: 13px;
   line-height: 1.25;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 1px;
   writing-mode: vertical-rl;
   text-orientation: mixed;
@@ -574,16 +604,16 @@ export default {
 
 .spine-band-bottom::before {
   content: '';
-  width: 24px;
-  height: 2px;
-  border-radius: 2px;
-  background: rgba(244, 224, 174, 0.56);
+  width: 20px;
+  height: 1px;
+  border-radius: 1px;
+  background: rgba(74, 78, 84, 0.16);
 }
 
 .spine-no {
-  color: rgba(247, 242, 231, 0.84);
+  color: #6E737B;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -598,41 +628,35 @@ export default {
   background:
     repeating-linear-gradient(
       90deg,
-      #F4EEE1 0px,
-      #F4EEE1 2px,
-      #E4DAC6 2px,
-      #E4DAC6 3px
+      #F7F3EA 0px,
+      #F7F3EA 2px,
+      #EAE3D5 2px,
+      #EAE3D5 3px
     );
-  box-shadow: inset 0 0 8px rgba(79, 58, 34, 0.16);
   backface-visibility: hidden;
 }
 
 .book-floor-shadow {
   position: absolute;
-  bottom: 4px;
-  width: 72px;
-  height: 14px;
+  left: 50%;
+  bottom: -18px;
+  width: 152px;
+  height: 12px;
+  margin-left: -76px;
   border-radius: 999px;
-  background: radial-gradient(ellipse at center, rgba(20, 33, 43, 0.24) 0%, rgba(20, 33, 43, 0) 72%);
-  transform: translateZ(-60px);
-  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+  background: radial-gradient(ellipse at center, rgba(32, 36, 40, 0.2) 0%, rgba(32, 36, 40, 0) 72%);
   pointer-events: none;
-}
-
-.shelf-book-slot.is-active .book-floor-shadow {
-  width: 176px;
-  background: radial-gradient(ellipse at center, rgba(16, 36, 48, 0.32) 0%, rgba(16, 36, 48, 0) 72%);
 }
 
 .shelf-ledge {
   position: absolute;
   left: 40rpx;
   right: 40rpx;
-  top: calc(49% + 132px);
-  height: 14rpx;
+  top: calc(50% + 132px);
+  height: 12rpx;
   border-radius: 999rpx;
-  background: linear-gradient(90deg, rgba(31, 95, 122, 0.04), rgba(31, 95, 122, 0.16) 24%, rgba(212, 170, 78, 0.24) 50%, rgba(31, 95, 122, 0.16) 76%, rgba(31, 95, 122, 0.04));
-  box-shadow: 0 12rpx 28rpx rgba(20, 33, 43, 0.1);
+  background: linear-gradient(90deg, rgba(140, 128, 108, 0.04), rgba(140, 128, 108, 0.16) 24%, rgba(196, 174, 128, 0.24) 50%, rgba(140, 128, 108, 0.16) 76%, rgba(140, 128, 108, 0.04));
+  box-shadow: 0 6rpx 16rpx rgba(20, 33, 43, 0.08);
   pointer-events: none;
 }
 
@@ -686,6 +710,7 @@ export default {
   flex-direction: column;
   gap: 6rpx;
   padding: 16rpx 28rpx 20rpx;
+  box-shadow: 0 6rpx 18rpx rgba(20, 33, 43, 0.06);
 }
 
 .shelf-slider {
@@ -711,11 +736,10 @@ export default {
   font-size: 21rpx;
 }
 
-/* 暗色模式：温润深青夜读氛围，禁用纯黑底色 */
+/* 暗色模式：温润深色夜读氛围，禁用纯黑底色 */
 .dark-mode.shelf-page {
   background:
-    radial-gradient(circle at 18% 8%, rgba(187, 141, 45, 0.16) 0, rgba(187, 141, 45, 0) 320rpx),
-    radial-gradient(circle at 86% 18%, rgba(75, 154, 187, 0.16) 0, rgba(75, 154, 187, 0) 360rpx),
+    radial-gradient(circle at 18% 8%, rgba(187, 141, 45, 0.14) 0, rgba(187, 141, 45, 0) 320rpx),
     linear-gradient(180deg, #0E1720 0%, #101A25 56%, #0D151E 100%) !important;
 }
 
@@ -723,8 +747,8 @@ export default {
 .dark-mode .shelf-state-card,
 .dark-mode .shelf-slider-card {
   border-color: rgba(126, 184, 209, 0.16);
-  background: rgba(23, 35, 49, 0.86);
-  box-shadow: 0 20rpx 52rpx rgba(8, 16, 24, 0.36);
+  background: rgba(23, 35, 49, 0.94);
+  box-shadow: 0 8rpx 22rpx rgba(8, 16, 24, 0.28);
 }
 
 .dark-mode .shelf-title-text,
@@ -752,29 +776,61 @@ export default {
 }
 
 .dark-mode .shelf-ambient-glow {
-  background: radial-gradient(circle, rgba(212, 170, 78, 0.16) 0%, rgba(126, 184, 209, 0.12) 46%, rgba(14, 23, 32, 0) 72%);
+  background: radial-gradient(circle, rgba(212, 170, 78, 0.14) 0%, rgba(14, 23, 32, 0) 70%);
+}
+
+.dark-mode .book-face-front,
+.dark-mode .book-cover-img,
+.dark-mode .book-cover-fallback {
+  background: #1C252E;
 }
 
 .dark-mode .book-face-front {
-  background: #1B2735;
-  box-shadow:
-    0 18px 36px rgba(8, 16, 24, 0.44),
-    inset 0 0 0 1px rgba(126, 184, 209, 0.22);
+  border-color: rgba(180, 196, 212, 0.16);
+  box-shadow: 0 10px 22px rgba(8, 14, 20, 0.36);
 }
 
-.dark-mode .shelf-book-slot.is-active .book-face-front {
-  box-shadow:
-    0 28px 60px rgba(8, 16, 24, 0.56),
-    0 8px 20px rgba(8, 16, 24, 0.36),
-    inset 0 0 0 1px rgba(212, 170, 78, 0.34);
+.dark-mode .fallback-category {
+  background: rgba(196, 204, 212, 0.12);
+  color: #B6C2CC;
 }
 
-.dark-mode .book-cover-dim {
-  background: rgba(10, 18, 26, 0.36);
+.dark-mode .fallback-title {
+  color: #F4F7FA;
+  font-weight: 420;
+}
+
+.dark-mode .fallback-author {
+  color: #96A1AC;
+}
+
+.dark-mode .book-cover-hinge {
+  background: linear-gradient(90deg, rgba(10, 16, 22, 0.24) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(10, 16, 22, 0) 100%);
+}
+
+.dark-mode .book-face-spine {
+  border-left-color: rgba(180, 196, 212, 0.12);
+  background: linear-gradient(90deg, #2D3946 0%, #28333F 55%, #232D38 100%);
+  box-shadow: inset -2px 0 6px rgba(8, 14, 20, 0.28);
+}
+
+.dark-mode .spine-band-top,
+.dark-mode .spine-band-bottom::before {
+  background: rgba(196, 204, 212, 0.2);
+}
+
+.dark-mode .spine-title {
+  color: #C4CCD4;
+  font-weight: 350;
+}
+
+.dark-mode .spine-no {
+  color: #96A1AC;
+  font-weight: 350;
 }
 
 .dark-mode .shelf-ledge {
-  background: linear-gradient(90deg, rgba(126, 184, 209, 0.04), rgba(126, 184, 209, 0.2) 24%, rgba(212, 170, 78, 0.22) 50%, rgba(126, 184, 209, 0.2) 76%, rgba(126, 184, 209, 0.04));
-  box-shadow: 0 12rpx 32rpx rgba(8, 16, 24, 0.42);
+  background: linear-gradient(90deg, rgba(126, 184, 209, 0.04), rgba(126, 184, 209, 0.16) 24%, rgba(212, 170, 78, 0.18) 50%, rgba(126, 184, 209, 0.16) 76%, rgba(126, 184, 209, 0.04));
+  box-shadow: 0 6rpx 18rpx rgba(8, 16, 24, 0.32);
 }
 </style>

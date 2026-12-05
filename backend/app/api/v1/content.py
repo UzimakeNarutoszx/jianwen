@@ -861,21 +861,17 @@ def _discover_updates(db: Session, today: date | None = None) -> list[ContentArt
     )
 
     kept: list[ContentArticle] = []
-    mid_day_counts: dict[date, int] = {}
-    old_week_counts: dict[tuple[int, int], int] = {}
+    seen_days: set[date] = set()
     for article in ordered:
         published = published_by_id[article.article_id]
-        keep, mid, old = _updates_are_important(published, reference_day, mid_day_counts, old_week_counts)
-        if not keep:
+        age_days = (reference_day - published).days
+        # 仅保留最近 7 天（含今天，允许未来日期兜底），每天只精选 1 篇，避免发现页被往期刷屏。
+        if age_days >= 7 or published in seen_days:
             continue
-        if mid:
-            mid_day_counts[published] = mid_day_counts.get(published, 0) + 1
-        if old:
-            iso_year, iso_week, _weekday = published.isocalendar()
-            old_week_counts[(iso_year, iso_week)] = old_week_counts.get((iso_year, iso_week), 0) + 1
+        seen_days.add(published)
         setattr(article, "_published_date", published)
         kept.append(article)
-        if len(kept) >= _UPDATES_HARD_LIMIT:
+        if len(kept) >= 7:
             break
     return kept
 
