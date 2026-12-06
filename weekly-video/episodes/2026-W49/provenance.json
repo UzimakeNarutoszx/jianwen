@@ -1,0 +1,39 @@
+{
+  "episode": "2026-W49",
+  "cutoff": "2026-12-06T10:20:00+08:00",
+  "basis": "本期内容来自站点公开文章 ai-daily-20261202-2、ai-daily-20261202-3、ai-daily-20261202-5、ai-daily-20261203-4、ai-daily-20261203-5、ai-daily-20261204-1，仓库提交 c634f04、408eb8d，以及各自引用的中国政府网公开报道与国新办白皮书。只写截至采编时已经公开的事实。",
+  "records": [
+    "ai-daily-20261202-2",
+    "ai-daily-20261203-4",
+    "ai-daily-20261203-5",
+    "ai-daily-20261204-1",
+    "commit c634f04",
+    "commit 408eb8d",
+    "gov.cn 2026-12-01 373项国家标准实施",
+    "gov.cn 2026-12-02 中老铁路开通五周年",
+    "gov.cn 2026-12-02 残疾人权利保障白皮书"
+  ],
+  "note": "见闻更新只写本周已落地仓库的 3D 经典书架与 1.2.0 资源包修补；中老铁路与残疾人权利保障数字均按中国政府网公开报道原文引用。",
+  "music": {
+    "title": "雨",
+    "artistTag": "昔日烬",
+    "rightsBasis": "User explicitly confirmed in this task on 2026-10-17 that 憩、柱、雨、岚、终 are their originals and authorized their use. See music-library.json. Earlier CLAUDE_HANDOFF.md entry 2026-10-11 also identifies 雨 as user-original. No public-domain or CC license claim.",
+    "sourceSnapshot": "music/雨.mp3",
+    "sourceSha256": "39e5ff4da91a1ae9f66dfbdb61ad204bbff3ffa56a25c1de97e98f5c515c01e8",
+    "narrationSha256": "964f063d34513bef0c3814e3cadbc91ab8be8f4fa26ed1f99667d2dc31476c00",
+    "mix": {
+      "loopCrossfadeSeconds": 3,
+      "fadeInSeconds": 3,
+      "fadeOutSeconds": 5,
+      "musicTargetLUFS": -30,
+      "speechDucking": true,
+      "mixTargetLUFS": -16,
+      "mixTruePeakCeilingDb": -1.5
+    },
+    "output": {
+      "file": "soundtrack-fd85153f17e7.m4a",
+      "sha256": "fd85153f17e77fb5418b8ec5d17d898169800080591bef083afe3b9787c513a7",
+      "credit": "原创配乐《雨》 · 昔日烬"
+    }
+  }
+}

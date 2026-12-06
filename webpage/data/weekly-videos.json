@@ -503,6 +503,87 @@
       "video": "assets/weekly-video/2026-W48/episode.mp4",
       "poster": "assets/weekly-video/2026-W48/cover.jpg",
       "captions": "assets/weekly-video/2026-W48/captions.vtt"
+    },
+    {
+      "id": "2026-W49",
+      "number": 8,
+      "title": "从 373 项新国标，到中老铁路五周年",
+      "description": "一篇关于 373 项新国标落地的重点文章，见闻 3D 书架与 1.2.0 集中修补，以及本周的中老铁路五周年与残疾人保障白皮书。",
+      "weekStart": "2026-11-30",
+      "weekEnd": "2026-12-06",
+      "cutoff": "2026-12-06T10:20:00+08:00",
+      "durationSeconds": 63.43333333333333,
+      "chapters": [
+        {
+          "title": "片头导读",
+          "seconds": 0.0
+        },
+        {
+          "title": "本周重点文章",
+          "seconds": 5.633333333333334
+        },
+        {
+          "title": "本周见闻更新",
+          "seconds": 17.933333333333334
+        },
+        {
+          "title": "大事总结",
+          "seconds": 29.6
+        },
+        {
+          "title": "片尾来源",
+          "seconds": 54.1
+        }
+      ],
+      "articles": [
+        {
+          "title": "汽车软件缺陷管理新国标实施，智能汽车安全卡在哪",
+          "url": "jianwen/article.html?id=ai-daily-20261202-2",
+          "date": "2026-12-02"
+        }
+      ],
+      "sources": [
+        {
+          "title": "涉玩具安全等 12月1日起一批国家标准开始实施",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7087746.htm",
+          "date": "2026-12-01"
+        },
+        {
+          "title": "开通运营五周年 中老铁路累计发送旅客超8200万人次",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7087826.htm",
+          "date": "2026-12-02"
+        },
+        {
+          "title": "国务院新闻办公室发布《〈残疾人权利公约〉通过20年来中国残疾人权利保障的行动与成就》白皮书",
+          "url": "https://www.gov.cn/lianbo/202612/content_7087797.htm",
+          "date": "2026-12-02"
+        },
+        {
+          "title": "联合国《残疾人权利公约》通过20周年纪念大会在北京举行",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7087937.htm",
+          "date": "2026-12-03"
+        },
+        {
+          "title": "提交 c634f04：新增 3D 经典书架与 10 部实体封面文献并发布 1.1.14",
+          "url": "https://github.com/UzimakeNarutoszx/jianwen/commit/c634f04",
+          "date": "2026-12-05"
+        },
+        {
+          "title": "提交 408eb8d：发 1.2.0 资源包，修复软件 15 项与官网 19 项问题",
+          "url": "https://github.com/UzimakeNarutoszx/jianwen/commit/408eb8d",
+          "date": "2026-12-05"
+        }
+      ],
+      "durationTarget": {
+        "min": 50,
+        "max": 70
+      },
+      "music": "原创配乐《雨》 · 昔日烬",
+      "status": "published",
+      "publishedAt": "2026-12-06T10:21:26.452184+08:00",
+      "video": "assets/weekly-video/2026-W49/episode.mp4",
+      "poster": "assets/weekly-video/2026-W49/cover.jpg",
+      "captions": "assets/weekly-video/2026-W49/captions.vtt"
     }
   ],
   "upcoming": null
