@@ -1,16 +1,19 @@
 <template>
   <view :class="['page with-tabbar discover-page', darkMode ? 'dark-mode' : '', `font-${fontSize}`]">
     <view class="discover-hero">
-      <view class="hero-grid"></view>
+      <image class="hero-ambient-bg" src="/static/illustrations/app-discover-bg.webp" mode="aspectFill" />
       <view class="hero-head">
         <view class="hero-title-block">
-          <text class="hero-kicker">DISCOVER</text>
+          <text class="hero-kicker">发现频道</text>
           <text class="page-title">发现</text>
           <text class="subtle">按兴趣继续看懂公共议题</text>
         </view>
-        <view class="hero-badge">
-          <text class="hero-badge-number">{{ totalEntryCount }}</text>
-          <text class="hero-badge-label">个入口</text>
+        <view class="hero-visual">
+          <image class="discover-compass-3d" src="/static/3d/discover-compass.webp" mode="aspectFit" />
+          <view class="hero-badge">
+            <text class="hero-badge-number">{{ totalEntryCount }}</text>
+            <text class="hero-badge-label">个入口</text>
+          </view>
         </view>
       </view>
 
@@ -28,10 +31,10 @@
 
     <view class="section-head first-section">
       <view class="section-copy">
-        <text class="section-eyebrow">TOPIC HALL</text>
+        <text class="section-eyebrow">按议题浏览</text>
         <text class="section-title inline-title">主题频道</text>
       </view>
-      <text class="section-note">按议题进入</text>
+      <text class="section-note">分类导览</text>
     </view>
     <view class="topic-grid">
       <view v-for="(topic, index) in topics" :key="topic.name" class="topic-card card" @click="openCategory(topic.name)">
@@ -48,12 +51,14 @@
 
     <view class="section-head">
       <view class="section-copy">
-        <text class="section-eyebrow">BOOKSHELF</text>
+        <text class="section-eyebrow">典籍馆藏</text>
         <text class="section-title inline-title">经典书架</text>
       </view>
       <text class="section-note">3D 沉浸浏览</text>
     </view>
     <view class="bookshelf-entry card" @click="openBookshelf">
+      <image class="bookshelf-entry-ambient" src="/static/illustrations/app-shelf-entry-bg.webp" mode="aspectFill" lazy-load />
+      <view class="bookshelf-entry-scrim"></view>
       <view class="bookshelf-entry-bg"></view>
       <view class="bookshelf-entry-copy">
         <view class="bookshelf-entry-head">
@@ -92,7 +97,7 @@
 
     <view class="section-head">
       <view class="section-copy">
-        <text class="section-eyebrow">SPECIAL FILES</text>
+        <text class="section-eyebrow">专题合辑</text>
         <text class="section-title inline-title">专题</text>
       </view>
       <text class="section-note">成组理解</text>
@@ -112,7 +117,7 @@
 
     <view class="section-head">
       <view class="section-copy">
-        <text class="section-eyebrow">LIVE UPDATE</text>
+        <text class="section-eyebrow">近期更新</text>
         <text class="section-title inline-title">最近更新</text>
       </view>
       <text class="section-note">刚更新 / 官方来源</text>
@@ -279,39 +284,39 @@ export default {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 12% 0%, rgba(214, 184, 112, 0.3) 0, rgba(214, 184, 112, 0) 280rpx),
-    radial-gradient(circle at 90% 8%, rgba(31, 95, 122, 0.2) 0, rgba(31, 95, 122, 0) 330rpx),
-    linear-gradient(180deg, #F8F5EC 0%, #EDF5F7 430rpx, #F5F7F4 100%);
+    radial-gradient(ellipse 90% 340rpx at 50% 0%, rgba(198, 166, 110, 0.03) 0%, rgba(198, 166, 110, 0) 100%),
+    #F2F3EE;
 }
 
 .discover-hero {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 30rpx;
+  gap: 28rpx;
   padding: 32rpx;
-  margin: -18rpx -18rpx 54rpx;
-  border: 1rpx solid rgba(255,255,255,0.86);
-  border-radius: 34rpx;
+  margin: -18rpx -14rpx 48rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 30rpx;
   overflow: hidden;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.88), rgba(255,255,255,0.5)),
-    linear-gradient(135deg, rgba(245,235,207,0.86), rgba(226,240,244,0.76));
-  box-shadow: 0 28rpx 78rpx rgba(48, 65, 72, 0.12);
+  background: #F7F8F4;
+  box-shadow: 0 18rpx 44rpx rgba(24, 42, 44, 0.05);
 }
 
-.hero-grid {
+.hero-ambient-bg {
   position: absolute;
-  inset: 0;
-  opacity: 0.24;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.45;
   pointer-events: none;
-  background-image:
-    linear-gradient(rgba(31,95,122,0.08) 1rpx, transparent 1rpx),
-    linear-gradient(90deg, rgba(31,95,122,0.08) 1rpx, transparent 1rpx);
-  background-size: 58rpx 58rpx;
 }
 
 .hero-head,
+.hero-visual,
 .search-dock,
 .topic-card,
 .section-head,
@@ -327,9 +332,21 @@ export default {
 .hero-head {
   position: relative;
   z-index: 1;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 24rpx;
+  gap: 20rpx;
+}
+
+.hero-visual {
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.discover-compass-3d {
+  flex: 0 0 auto;
+  width: 112rpx;
+  height: 112rpx;
 }
 
 .hero-title-block,
@@ -343,6 +360,7 @@ export default {
 }
 
 .hero-title-block {
+  flex: 1;
   gap: 10rpx;
   min-width: 0;
 }
@@ -350,10 +368,11 @@ export default {
 .hero-kicker,
 .section-eyebrow,
 .feature-kicker {
-  color: #987221;
-  font-size: 21rpx;
+  color: #8E6D2F;
+  font-size: 22rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 600;
+  letter-spacing: 3rpx;
 }
 
 .hero-badge {
@@ -361,27 +380,28 @@ export default {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 116rpx;
-  height: 116rpx;
-  border: 1rpx solid rgba(31,95,122,0.12);
-  border-radius: 28rpx;
-  background: rgba(255,255,255,0.7);
-  box-shadow: 0 16rpx 36rpx rgba(20, 33, 43, 0.08);
+  width: 108rpx;
+  height: 108rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 24rpx;
+  background: #FCFDFB;
+  box-shadow: 0 10rpx 24rpx rgba(24, 42, 44, 0.05);
 }
 
 .hero-badge-number {
-  color: #143E52;
-  font-size: 38rpx;
+  color: #164446;
+  font-size: 36rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .hero-badge-label {
   margin-top: 8rpx;
-  color: #66737B;
+  color: #5F7072;
   font-size: 21rpx;
   line-height: 1.2;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .search-dock {
@@ -389,22 +409,22 @@ export default {
   z-index: 1;
   align-items: center;
   gap: 22rpx;
-  min-height: 126rpx;
-  padding: 24rpx 26rpx;
-  border: 1rpx solid rgba(255,255,255,0.86);
-  border-radius: 26rpx;
-  background: rgba(255,255,255,0.78);
-  box-shadow: 0 18rpx 46rpx rgba(31, 47, 58, 0.09);
+  min-height: 122rpx;
+  padding: 22rpx 26rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 24rpx;
+  background: #FCFDFB;
+  box-shadow: 0 10rpx 26rpx rgba(24, 42, 44, 0.04);
 }
 
 .search-icon-wrap {
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 74rpx;
-  height: 74rpx;
+  width: 72rpx;
+  height: 72rpx;
   border-radius: 20rpx;
-  background: linear-gradient(135deg, #1F5F7A, #143E52);
+  background: linear-gradient(135deg, #246467, #164446);
 }
 
 .search-icon {
@@ -420,14 +440,14 @@ export default {
 }
 
 .search-input {
-  color: #14212B;
+  color: #162628;
   font-size: 29rpx;
   line-height: 1.35;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .search-hint {
-  color: #6B7982;
+  color: #6B7C7E;
   font-size: 22rpx;
   line-height: 1.45;
 }
@@ -447,7 +467,7 @@ export default {
   align-items: flex-end;
   justify-content: space-between;
   gap: 24rpx;
-  margin: 70rpx 0 30rpx;
+  margin: 64rpx 0 28rpx;
 }
 
 .section-copy {
@@ -461,7 +481,7 @@ export default {
 
 .section-note {
   flex: 0 0 auto;
-  color: #8A949E;
+  color: #708082;
   font-size: 23rpx;
   line-height: 1.35;
 }
@@ -477,8 +497,8 @@ export default {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20rpx;
-  min-height: 166rpx;
+  gap: 18rpx;
+  min-height: 164rpx;
   padding: 26rpx;
   overflow: hidden;
   text-align: center;
@@ -501,7 +521,7 @@ export default {
   height: 72rpx;
   border-radius: 20rpx;
   overflow: hidden;
-  background: rgba(31,95,122,0.1);
+  background: rgba(31, 95, 98, 0.09);
 }
 
 .topic-image {
@@ -510,10 +530,10 @@ export default {
 }
 
 .topic-initial {
-  color: #1F5F7A;
+  color: #1F5F62;
   font-size: 28rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .topic-copy {
@@ -526,15 +546,15 @@ export default {
 .topic-name {
   display: block;
   width: 100%;
-  color: #14212B;
+  color: #162628;
   font-size: 28rpx;
   line-height: 1.3;
-  font-weight: 900;
+  font-weight: 700;
   text-align: center;
 }
 
 .topic-desc {
-  color: #66737B;
+  color: #5F7072;
   font-size: 22rpx;
   line-height: 1.4;
 }
@@ -543,37 +563,63 @@ export default {
   position: absolute;
   right: 18rpx;
   bottom: 18rpx;
-  padding: 6rpx 12rpx;
+  padding: 5rpx 12rpx;
   border-radius: 999rpx;
-  background: rgba(212,170,78,0.16);
-  color: #876112;
+  background: rgba(184, 147, 82, 0.14);
+  color: #826227;
   font-size: 20rpx;
   line-height: 1.2;
-  font-weight: 900;
+  font-weight: 600;
 }
 
+/* 经典书架入口：深胡桃木与青墨书房质感，与 3D 实体书封呼应 */
 .bookshelf-entry {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24rpx;
-  min-height: 232rpx;
-  padding: 28rpx 28rpx 28rpx 32rpx;
+  min-height: 236rpx;
+  padding: 30rpx 28rpx 30rpx 32rpx;
   overflow: hidden;
+  border: 1rpx solid rgba(216, 185, 121, 0.22) !important;
   background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.62)),
-    linear-gradient(135deg, rgba(245, 235, 207, 0.78), rgba(226, 240, 244, 0.74));
+    linear-gradient(135deg, #243432 0%, #1A2624 54%, #2B2018 100%) !important;
+  box-shadow: 0 22rpx 52rpx rgba(22, 30, 28, 0.2) !important;
+}
+
+.bookshelf-entry-ambient {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.bookshelf-entry-scrim {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  background: linear-gradient(90deg, rgba(22, 34, 34, 0.88) 0%, rgba(22, 34, 34, 0.56) 56%, rgba(22, 34, 34, 0.06) 100%);
+  pointer-events: none;
 }
 
 .bookshelf-entry-bg {
   position: absolute;
   top: -70rpx;
-  right: 120rpx;
+  right: 110rpx;
   width: 240rpx;
   height: 240rpx;
   border-radius: 999rpx;
-  background: radial-gradient(circle, rgba(212, 170, 78, 0.22), rgba(212, 170, 78, 0) 70%);
+  background: radial-gradient(circle, rgba(216, 185, 121, 0.14), rgba(216, 185, 121, 0) 70%);
   pointer-events: none;
 }
 
@@ -596,29 +642,30 @@ export default {
 .bookshelf-entry-badge {
   padding: 5rpx 14rpx;
   border-radius: 999rpx;
-  background: rgba(31, 95, 122, 0.11);
-  color: #1F5F7A;
+  background: rgba(216, 185, 121, 0.16);
+  color: #E6CFA0;
   font-size: 20rpx;
   line-height: 1.25;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .bookshelf-entry-count {
-  color: #876112;
+  color: #D2B783;
   font-size: 21rpx;
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .bookshelf-entry-title {
-  color: #14212B;
-  font-size: 34rpx;
+  color: #F4EFE4;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: 36rpx;
   line-height: 1.28;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .bookshelf-entry-subtitle {
-  color: #5C6873;
+  color: #B9C4C0;
   font-size: 23rpx;
   line-height: 1.45;
 }
@@ -635,10 +682,10 @@ export default {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: #1F5F7A;
+  color: #E6CFA0;
   font-size: 22rpx;
   line-height: 1.35;
-  font-weight: 800;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -648,29 +695,30 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 6rpx;
-  padding: 6rpx 14rpx;
+  padding: 6rpx 16rpx;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1rpx solid rgba(31, 95, 122, 0.14);
+  background: rgba(244, 239, 228, 0.12);
+  border: 1rpx solid rgba(244, 239, 228, 0.22);
 }
 
 .bookshelf-entry-cta {
-  color: #143E52;
+  color: #F4EFE4;
   font-size: 21rpx;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .bookshelf-entry-arrow {
   width: 22rpx;
   height: 22rpx;
-  opacity: 0.72;
+  filter: brightness(0) invert(0.92);
+  opacity: 0.85;
 }
 
 .bookshelf-entry-covers {
   position: relative;
   z-index: 1;
   flex: 0 0 auto;
-  width: 196rpx;
+  width: 216rpx;
   height: 184rpx;
 }
 
@@ -682,9 +730,9 @@ export default {
   height: 158rpx;
   border-radius: 12rpx;
   overflow: hidden;
-  border: 2rpx solid rgba(255, 255, 255, 0.85);
-  background: #DCE5EA;
-  box-shadow: 0 14rpx 30rpx rgba(20, 33, 43, 0.18);
+  border: 2rpx solid rgba(244, 239, 228, 0.72);
+  background: #2C2119;
+  box-shadow: 0 14rpx 28rpx rgba(12, 18, 16, 0.36);
   transform-origin: center bottom;
 }
 
@@ -704,9 +752,9 @@ export default {
 
 .bookshelf-cover-item.is-slot-2 {
   z-index: 1;
-  right: 74rpx;
+  right: 62rpx;
   bottom: 20rpx;
-  transform: rotate(-15deg) scale(0.88);
+  transform: rotate(-12deg) scale(0.88);
   opacity: 0.86;
 }
 
@@ -723,61 +771,65 @@ export default {
   width: 100%;
   height: 100%;
   padding: 12rpx;
-  background: linear-gradient(155deg, #1F5F7A, #143E52);
+  background: linear-gradient(155deg, #246467, #164446);
 }
 
 .bookshelf-cover-fallback-text {
   color: #F4EFE4;
   font-size: 20rpx;
   line-height: 1.3;
-  font-weight: 800;
+  font-weight: 600;
   text-align: center;
 }
 
 .feature-list {
   display: flex;
   flex-direction: column;
-  gap: 26rpx;
+  gap: 24rpx;
 }
 
 .feature-card {
   position: relative;
-  min-height: 252rpx;
-  padding: 38rpx;
+  min-height: 248rpx;
+  padding: 36rpx;
   overflow: hidden;
 }
 
 .card-bg-image,
 .image-gradient {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
 }
 
 .image-gradient {
   background:
-    linear-gradient(90deg, rgba(247,250,252,0.98), rgba(247,250,252,0.42) 58%, rgba(247,250,252,0.14)),
-    linear-gradient(180deg, rgba(20,62,82,0.04), rgba(20,62,82,0.12));
+    linear-gradient(90deg, rgba(247, 248, 244, 0.98), rgba(247, 248, 244, 0.46) 58%, rgba(247, 248, 244, 0.14)),
+    linear-gradient(180deg, rgba(22, 68, 70, 0.04), rgba(22, 68, 70, 0.1));
 }
 
 .feature-copy {
   position: relative;
   z-index: 1;
-  gap: 16rpx;
+  gap: 14rpx;
   max-width: 76%;
 }
 
 .feature-title {
-  color: #14212B;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 34rpx;
   line-height: 1.32;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .feature-desc,
 .feature-tags {
-  color: #3F4F59;
+  color: #425355;
   font-size: 25rpx;
   line-height: 1.58;
 }
@@ -801,15 +853,16 @@ export default {
   justify-content: center;
   width: 58rpx;
   height: 58rpx;
-  border-radius: 18rpx;
-  background: rgba(31,95,122,0.1);
+  border-radius: 16rpx;
+  background: rgba(31, 95, 98, 0.09);
 }
 
 .update-rank text {
-  color: #1F5F7A;
+  color: #1F5F62;
   font-size: 24rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .update-copy {
@@ -826,23 +879,24 @@ export default {
 .update-chip {
   padding: 5rpx 12rpx;
   border-radius: 999rpx;
-  background: rgba(31,95,122,0.09);
-  color: #1F5F7A;
+  background: rgba(31, 95, 98, 0.08);
+  color: #1F5F62;
   font-size: 20rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .update-chip.fresh {
-  background: rgba(212,170,78,0.16);
-  color: #876112;
+  background: rgba(184, 147, 82, 0.14);
+  color: #826227;
 }
 
 .update-title {
-  color: #14212B;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 28rpx;
   line-height: 1.42;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 /* 发布日期来自接口的 published_date；缺失时整行不渲染。 */
@@ -856,7 +910,7 @@ export default {
 
 .update-date {
   flex: 0 0 auto;
-  color: #7C8790;
+  color: #6E7E80;
   font-size: 22rpx;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
@@ -866,14 +920,14 @@ export default {
   flex: 0 0 auto;
   width: 118rpx;
   height: 118rpx;
-  border-radius: 22rpx;
-  background: #DCE5EA;
+  border-radius: 20rpx;
+  background: #DCE4DF;
 }
 
 .page-end {
   display: block;
   margin-top: 54rpx;
-  color: #8A949E;
+  color: #708082;
   font-size: 24rpx;
   text-align: center;
 }
@@ -914,47 +968,62 @@ export default {
 
 .dark-mode.discover-page {
   background:
-    radial-gradient(circle at 12% 0%, rgba(187, 141, 45, 0.18) 0, rgba(187, 141, 45, 0) 280rpx),
-    radial-gradient(circle at 90% 8%, rgba(75, 154, 187, 0.16) 0, rgba(75, 154, 187, 0) 330rpx),
-    linear-gradient(180deg, #0E1720 0%, #101820 100%) !important;
+    radial-gradient(ellipse 90% 320rpx at 50% 0%, rgba(132, 184, 196, 0.03) 0%, rgba(132, 184, 196, 0) 100%),
+    #111B20 !important;
 }
 
 .dark-mode .discover-hero {
-  border-color: rgba(126,184,209,0.14);
-  background:
-    linear-gradient(135deg, rgba(23,35,49,0.9), rgba(17,27,39,0.74)),
-    linear-gradient(135deg, rgba(126,184,209,0.12), rgba(187,141,45,0.08));
-  box-shadow: 0 28rpx 80rpx rgba(0, 0, 0, 0.28);
+  border-color: rgba(132, 184, 196, 0.1);
+  background: #162228;
+  box-shadow: 0 18rpx 44rpx rgba(10, 18, 22, 0.24);
 }
 
-.dark-mode .hero-grid {
-  opacity: 0.16;
+.dark-mode .hero-ambient-bg {
+  opacity: 0.08;
+}
+
+.dark-mode .bookshelf-entry-ambient,
+.is-dark .bookshelf-entry-ambient {
+  opacity: 0.1;
+}
+
+.dark-mode .search-arrow {
+  filter: brightness(0) invert(0.86);
 }
 
 .dark-mode .search-dock,
-.dark-mode .hero-badge,
+.dark-mode .hero-badge {
+  border-color: rgba(132, 184, 196, 0.12) !important;
+  background: #1C2A31 !important;
+}
+
 .dark-mode .topic-card,
-.dark-mode .bookshelf-entry,
-.is-dark .bookshelf-entry,
 .dark-mode .feature-card,
 .dark-mode .update-item {
-  border-color: rgba(126,184,209,0.16) !important;
-  background: rgba(23,35,49,0.86) !important;
+  border-color: rgba(132, 184, 196, 0.1) !important;
+  background: #162228 !important;
+}
+
+.dark-mode .bookshelf-entry,
+.is-dark .bookshelf-entry {
+  border-color: rgba(212, 180, 117, 0.2) !important;
+  background: linear-gradient(135deg, #1E2C2A 0%, #172220 55%, #241C16 100%) !important;
+  box-shadow: 0 22rpx 52rpx rgba(10, 18, 22, 0.34) !important;
 }
 
 .dark-mode .page-title,
 .dark-mode .search-input,
 .dark-mode .topic-name,
-.dark-mode .bookshelf-entry-title,
-.is-dark .bookshelf-entry-title,
 .dark-mode .feature-title,
 .dark-mode .update-title {
-  color: #F4F7FA !important;
+  color: #ECF2F4 !important;
+  font-weight: 500;
 }
 
 .dark-mode .bookshelf-entry-title,
 .is-dark .bookshelf-entry-title {
-  font-weight: 360;
+  color: #F4EFE4 !important;
+  font-weight: 500;
 }
 
 .dark-mode .subtle,
@@ -962,69 +1031,81 @@ export default {
 .dark-mode .search-hint,
 .dark-mode .topic-desc,
 .dark-mode .section-note,
-.dark-mode .bookshelf-entry-subtitle,
-.is-dark .bookshelf-entry-subtitle,
 .dark-mode .feature-desc,
 .dark-mode .feature-tags,
 .dark-mode .source-line,
 .dark-mode .update-date,
 .dark-mode .page-end {
-  color: #B6C2CC !important;
+  color: #A8B7BC !important;
+  font-weight: 300;
+}
+
+.dark-mode .bookshelf-entry-subtitle,
+.is-dark .bookshelf-entry-subtitle {
+  color: #B9C4C0 !important;
+  font-weight: 300;
 }
 
 .dark-mode .hero-kicker,
 .dark-mode .section-eyebrow,
 .dark-mode .feature-kicker,
 .dark-mode .topic-priority,
+.dark-mode .update-chip.fresh {
+  color: #D4B475 !important;
+}
+
 .dark-mode .bookshelf-entry-count,
 .is-dark .bookshelf-entry-count,
-.dark-mode .update-chip.fresh {
-  color: #D4AA4E !important;
+.dark-mode .bookshelf-entry-last,
+.is-dark .bookshelf-entry-last {
+  color: #E6CFA0 !important;
 }
 
 .dark-mode .hero-badge-number,
-.dark-mode .bookshelf-entry-badge,
-.is-dark .bookshelf-entry-badge,
-.dark-mode .bookshelf-entry-last,
-.is-dark .bookshelf-entry-last,
-.dark-mode .bookshelf-entry-cta,
-.is-dark .bookshelf-entry-cta,
 .dark-mode .topic-initial,
 .dark-mode .update-rank text,
 .dark-mode .update-chip {
-  color: #7EB8D1 !important;
+  color: #84B8C4 !important;
+}
+
+.dark-mode .bookshelf-entry-badge,
+.is-dark .bookshelf-entry-badge {
+  background: rgba(212, 180, 117, 0.14) !important;
+  color: #E6CFA0 !important;
+}
+
+.dark-mode .bookshelf-entry-cta,
+.is-dark .bookshelf-entry-cta {
+  color: #F4EFE4 !important;
 }
 
 .dark-mode .topic-icon-wrap,
-.dark-mode .bookshelf-entry-badge,
-.is-dark .bookshelf-entry-badge,
-.dark-mode .bookshelf-entry-action,
-.is-dark .bookshelf-entry-action,
 .dark-mode .update-rank,
 .dark-mode .update-chip {
-  background: rgba(126,184,209,0.12) !important;
+  background: rgba(132, 184, 196, 0.12) !important;
 }
 
 .dark-mode .bookshelf-entry-action,
 .is-dark .bookshelf-entry-action {
-  border-color: rgba(126,184,209,0.2) !important;
+  border-color: rgba(244, 239, 228, 0.18) !important;
+  background: rgba(244, 239, 228, 0.1) !important;
 }
 
 .dark-mode .bookshelf-cover-item,
 .is-dark .bookshelf-cover-item {
-  border-color: rgba(126,184,209,0.28) !important;
-  background: #1B2735 !important;
-  box-shadow: 0 14rpx 30rpx rgba(8, 16, 24, 0.36) !important;
+  border-color: rgba(244, 239, 228, 0.48) !important;
+  background: #241C16 !important;
+  box-shadow: 0 14rpx 30rpx rgba(10, 18, 22, 0.42) !important;
 }
 
 .dark-mode .topic-priority,
 .dark-mode .update-chip.fresh {
-  background: rgba(212,170,78,0.14) !important;
+  background: rgba(212, 180, 117, 0.14) !important;
 }
 
 .dark-mode .image-gradient {
   background:
-    linear-gradient(90deg, rgba(14,23,32,0.94), rgba(14,23,32,0.62) 58%, rgba(14,23,32,0.18)),
-    linear-gradient(180deg, rgba(126,184,209,0.06), rgba(126,184,209,0.12));
+    linear-gradient(90deg, rgba(17, 27, 32, 0.94), rgba(17, 27, 32, 0.62) 58%, rgba(17, 27, 32, 0.18)),
+    linear-gradient(180deg, rgba(132, 184, 196, 0.06), rgba(132, 184, 196, 0.12));
 }
 </style>

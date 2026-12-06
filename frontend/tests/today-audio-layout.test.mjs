@@ -56,16 +56,18 @@ test('五行布局：标题独立、声音独占一行、控制行居中、进�
   assert.match(style, /\.audio-cache-action \{[^}]*justify-content:\s*center/, '缓存按钮文字水平居中')
 })
 
-test('UI 基线：无纯黑、无动态数字抖动、图标统一下移、暗色字重降 40%', () => {
+test('UI 基线：无纯黑、无动态数字抖动、图标居中对齐、暗色使用标准字重', () => {
   assert.doesNotMatch(src, /#000(?:000)?\b/i, '不使用纯黑')
   assert.doesNotMatch(style, /border:\s*1rpx solid #000/i, '不用实线黑边框分层')
   assert.match(style, /\.audio-count \{[^}]*font-variant-numeric: tabular-nums/)
   assert.match(style, /\.audio-time \{[^}]*font-variant-numeric: tabular-nums/)
-  assert.match(style, /\.audio-icon \{[^}]*top: 0\.125em/, '图标统一由 .audio-icon 下移 0.125em')
+  assert.doesNotMatch(style, /\.audio-icon \{[^}]*top:/, '图标不再使用 top 偏移，依靠 flex 居中对齐')
+  assert.match(style, /\.audio-play \{[^}]*line-height:\s*1/, '播放按钮 line-height 为 1 居中')
+  assert.match(style, /\.audio-skip \{[^}]*justify-content:\s*center/, '切换按钮水平垂直居中')
   assert.doesNotMatch(style, /\.audio-play-icon \{[^}]*top:/, '播放图标不再单独调 margin/top')
-  assert.match(style, /\.is-dark \.audio-title \{[^}]*font-weight: 360/)
-  assert.match(style, /\.is-dark \.audio-eyebrow,[\s\S]{0,80}font-weight: 360/)
-  assert.doesNotMatch(style, /\.is-dark [^{]*\{[^}]*font-weight: 600/, '暗色下 600 要降到 360')
+  assert.match(style, /\.is-dark \.audio-title \{[^}]*font-weight: 400/)
+  assert.match(style, /\.is-dark \.audio-eyebrow,[\s\S]{0,80}font-weight: 400/)
+  assert.doesNotMatch(style, /\.is-dark [^{]*\{[^}]*font-weight: 600/, '暗色下 600 要降到 400')
 })
 
 test('标题按标点切段，避免中文词被换行劈开', () => {

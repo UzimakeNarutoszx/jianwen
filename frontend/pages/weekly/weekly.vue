@@ -1,8 +1,12 @@
 <template>
   <view :class="['page with-tabbar weekly-page', darkMode ? 'dark-mode' : '', `font-${fontSize}`]">
     <view class="weekly-head">
-      <text class="page-title">每周</text>
-      <text class="subtle">回看这一周，也看看自己的收获</text>
+      <view class="weekly-head-copy">
+        <text class="weekly-eyebrow">本周回顾</text>
+        <text class="page-title">每周</text>
+        <text class="subtle">回看这一周，也看看自己的收获</text>
+      </view>
+      <image class="weekly-orbit-3d" src="/static/3d/weekly-orbit.webp" mode="aspectFit" />
     </view>
     <view class="tabs" role="tablist" aria-label="每周内容">
       <button :class="['tab', tab === 'video' && 'active']" role="tab" :aria-selected="tab === 'video'" @click="switchTab('video')">每周视频</button>
@@ -204,49 +208,63 @@ export default {
 </script>
 
 <style scoped>
-.weekly-head { display:flex; flex-direction:column; gap:14rpx; margin:10rpx 0 38rpx; }
-.tabs { display:flex; padding:7rpx; gap:7rpx; border-radius:18rpx; background:#E7EFF0; margin-bottom:36rpx; }
-.tab { flex:1; margin:0; background:transparent; border-radius:13rpx; font-size:28rpx; color:#53666C; line-height:2.6; }
+.weekly-page {
+  background:
+    radial-gradient(ellipse 90% 340rpx at 50% 0%, rgba(198, 166, 110, 0.03) 0%, rgba(198, 166, 110, 0) 100%),
+    #F2F3EE;
+}
+.weekly-head { display:flex; align-items:center; justify-content:space-between; gap:24rpx; margin:0 0 34rpx; padding:28rpx 30rpx; border:1rpx solid rgba(24,42,44,0.06); border-radius:28rpx; background:#F7F8F4; box-shadow:0 16rpx 40rpx rgba(24,42,44,0.05); }
+.weekly-head-copy { display:flex; flex:1; min-width:0; flex-direction:column; gap:10rpx; }
+.weekly-eyebrow { color:#8E6D2F; font-size:22rpx; line-height:1.25; font-weight:600; letter-spacing:3rpx; }
+.weekly-orbit-3d { flex:0 0 auto; width:108rpx; height:108rpx; }
+.tabs { display:flex; padding:8rpx; gap:8rpx; border:1rpx solid rgba(24,42,44,0.06); border-radius:20rpx; background:#F7F8F4; margin-bottom:36rpx; }
+.tab { display:inline-flex; align-items:center; justify-content:center; flex:1; min-height:76rpx; margin:0; background:transparent; border-radius:14rpx; font-size:27rpx; color:#526466; line-height:1; }
 .tab::after,.chapter-row::after,.reference-row::after,.archive-row::after,.week-button::after,.back-current::after,.secondary::after { border:0; }
-.tab.active { color:#fff; background:#1F5F7A; font-weight:700; }
+.tab.active { color:#FCFDFB; background:linear-gradient(135deg,#246467,#164446); font-weight:600; box-shadow:0 8rpx 20rpx rgba(22,68,70,0.16); }
 .status { display:flex; flex-direction:column; gap:28rpx; padding:38rpx; font-size:28rpx; line-height:1.65; }
-.episode-meta { display:flex; flex-wrap:wrap; gap:14rpx; align-items:center; font-size:22rpx; line-height:1.5; color:#53666C; margin-bottom:22rpx; }
-.episode-label { color:#1F5F7A; font-weight:700; }
-.episode-video { width:100%; height:375rpx; background:#14212B; border-radius:20rpx; overflow:hidden; }
+.episode-meta { display:flex; flex-wrap:wrap; gap:14rpx; align-items:center; font-size:22rpx; line-height:1.5; color:#5F7072; margin-bottom:22rpx; font-variant-numeric:tabular-nums; }
+.episode-label { color:#1F5F62; font-weight:600; }
+.episode-video { width:100%; height:375rpx; background:#162228; border-radius:22rpx; overflow:hidden; }
 .episode-copy { display:flex; flex-direction:column; gap:20rpx; margin:30rpx 0; }
-.episode-title { font-size:38rpx; font-weight:800; line-height:1.45; color:#14212B; }
-.description { font-size:28rpx; line-height:1.8; color:#53666C; }
-.chapter-list { border-top:1rpx solid #D8E3E5; }
-.chapter-row { display:flex; align-items:center; justify-content:space-between; gap:28rpx; width:100%; text-align:left; border-radius:0; margin:0; padding:24rpx 4rpx; font-size:26rpx; line-height:1.5; background:transparent; color:#1F5F7A; border-bottom:1rpx solid #D8E3E5; }
-.chapter-time { flex-shrink:0; font-variant-numeric:tabular-nums; color:#53666C; }
-.section-title { display:block; font-size:32rpx; font-weight:800; margin:0 0 22rpx; color:#14212B; }
+.episode-title { font-family:"Noto Serif SC","Songti SC","STSong",Georgia,serif; font-size:38rpx; font-weight:700; line-height:1.42; color:#162628; }
+.description { font-size:28rpx; line-height:1.8; color:#4D5E60; }
+.chapter-list { border-top:1rpx solid rgba(24,42,44,0.08); }
+.chapter-row { display:flex; align-items:center; justify-content:space-between; gap:28rpx; width:100%; text-align:left; border-radius:0; margin:0; padding:24rpx 4rpx; font-size:26rpx; line-height:1.5; background:transparent; color:#1F5F62; border-bottom:1rpx solid rgba(24,42,44,0.08); }
+.chapter-time { flex-shrink:0; font-variant-numeric:tabular-nums; color:#5F7072; }
+.section-title { display:block; font-family:"Noto Serif SC","Songti SC","STSong",Georgia,serif; font-size:32rpx; font-weight:700; margin:0 0 22rpx; color:#162628; }
 .reference-section,.archive-section { margin-top:54rpx; }
-.reference-row { display:flex; flex-direction:column; gap:10rpx; text-align:left; padding:23rpx 0; margin:0; border-radius:0; font-size:27rpx; line-height:1.65; color:#1F5F7A; background:transparent; border-bottom:1rpx solid #D8E3E5; }
-.archive-row { display:flex; align-items:center; gap:24rpx; padding:25rpx 0; margin:0; text-align:left; background:transparent; border-radius:0; border-bottom:1rpx solid #D8E3E5; }
-.archive-cover { flex-shrink:0; width:180rpx; height:112rpx; border-radius:12rpx; }
-.archive-copy { display:flex; flex-direction:column; gap:9rpx; min-width:0; }
-.archive-title { font-size:28rpx; line-height:1.55; color:#14212B; font-weight:700; }
-.archive-row.selected .archive-title { color:#1F5F7A; }
-.week-controls { display:flex; gap:12rpx; align-items:center; justify-content:space-between; }
-.week-button { margin:0; padding:16rpx 10rpx; font-size:25rpx; line-height:1.5; background:transparent; color:#1F5F7A; flex-shrink:0; }
-.week-picker { font-size:26rpx; font-weight:700; line-height:1.5; text-align:center; color:#14212B; }
-.picker-hint { display:block; font-size:21rpx; font-weight:400; color:#53666C; }
-.week-note { display:block; text-align:center; margin:20rpx 0 32rpx; color:#53666C; font-size:23rpx; }
-.back-current { background:transparent; color:#1F5F7A; font-size:25rpx; line-height:2; margin-top:12rpx; }
-.notice { display:block; padding:24rpx; margin:20rpx 0; background:#EDF2E7; font-size:25rpx; color:#486036; line-height:1.65; border-radius:12rpx; }
-.secondary { padding:16rpx 24rpx; background:#E8F0F3; color:#1F5F7A; font-size:26rpx; line-height:1.6; margin:0; }
+.reference-row { display:flex; flex-direction:column; gap:10rpx; text-align:left; padding:23rpx 0; margin:0; border-radius:0; font-size:27rpx; line-height:1.65; color:#1F5F62; background:transparent; border-bottom:1rpx solid rgba(24,42,44,0.08); }
+.archive-row { display:flex; align-items:center; gap:24rpx; padding:25rpx 0; margin:0; text-align:left; background:transparent; border-radius:0; border-bottom:1rpx solid rgba(24,42,44,0.08); }
+.archive-cover { flex-shrink:0; width:180rpx; height:112rpx; border-radius:14rpx; }
+.archive-copy { display:flex; flex-direction:column; gap:9rpx; min-width:0; font-variant-numeric:tabular-nums; }
+.archive-title { font-family:"Noto Serif SC","Songti SC","STSong",Georgia,serif; font-size:28rpx; line-height:1.5; color:#162628; font-weight:600; }
+.archive-row.selected .archive-title { color:#1F5F62; }
+.week-controls { display:flex; gap:12rpx; align-items:center; justify-content:space-between; padding:16rpx 20rpx; border:1rpx solid rgba(24,42,44,0.06); border-radius:22rpx; background:#F7F8F4; }
+.week-button { display:inline-flex; align-items:center; justify-content:center; margin:0; padding:0 16rpx; min-height:60rpx; font-size:25rpx; line-height:1; background:transparent; color:#1F5F62; flex-shrink:0; }
+.week-picker { font-size:26rpx; font-weight:700; line-height:1.5; text-align:center; color:#162628; font-variant-numeric:tabular-nums; }
+.picker-hint { display:block; font-size:21rpx; font-weight:400; color:#5F7072; }
+.week-note { display:block; text-align:center; margin:20rpx 0 32rpx; color:#5F7072; font-size:23rpx; }
+.back-current { display:inline-flex; align-items:center; justify-content:center; min-height:64rpx; background:transparent; color:#1F5F62; font-size:25rpx; line-height:1; margin-top:12rpx; }
+.notice { display:block; padding:24rpx; margin:20rpx 0; background:rgba(31,95,98,0.08); font-size:25rpx; color:#1F5F62; line-height:1.65; border-radius:16rpx; }
+.secondary { display:inline-flex; align-items:center; justify-content:center; min-height:72rpx; padding:0 28rpx; border-radius:999rpx; background:#FCFDFB; border:1rpx solid rgba(31,95,98,0.16); color:#1F5F62; font-size:26rpx; line-height:1; margin:0; }
 .return-latest { margin:24rpx 0; }
 button[disabled] { opacity:.45; }
-button:focus-visible { outline:0; box-shadow:0 0 0 2rpx rgba(40,100,94,.2), 0 0 0 8rpx rgba(40,100,94,.08); }
+button:focus-visible { outline:0; box-shadow:0 0 0 2rpx rgba(31,95,98,.2), 0 0 0 8rpx rgba(31,95,98,.08); }
 .font-large .description,.font-large .reference-row,.font-large .chapter-row,.font-large .archive-title { font-size:31rpx; }
 .font-small .description,.font-small .reference-row,.font-small .chapter-row,.font-small .archive-title { font-size:25rpx; }
-.dark-mode .tabs { background:#20313E; }
-.dark-mode .tab { color:#B6C2CC; }
-.dark-mode .tab.active { background:#28647E; color:#fff; }
-.dark-mode .episode-title,.dark-mode .section-title,.dark-mode .archive-title,.dark-mode .week-picker { color:#F4F7FA; }
-.dark-mode .description,.dark-mode .episode-meta,.dark-mode .chapter-time,.dark-mode .picker-hint,.dark-mode .week-note { color:#B6C2CC; }
-.dark-mode .episode-label,.dark-mode .chapter-row,.dark-mode .reference-row,.dark-mode .week-button,.dark-mode .back-current,.dark-mode .archive-row.selected .archive-title { color:#8DC4DC; }
-.dark-mode .chapter-list,.dark-mode .chapter-row,.dark-mode .reference-row,.dark-mode .archive-row { border-color:#304451; }
-.dark-mode .secondary { background:#20384A; color:#8DC4DC; }
-.dark-mode .notice { background:#243A2A; color:#C3D8B5; }
+.dark-mode.weekly-page {
+  background:
+    radial-gradient(ellipse 90% 320rpx at 50% 0%, rgba(132, 184, 196, 0.03) 0%, rgba(132, 184, 196, 0) 100%),
+    #111B20 !important;
+}
+.dark-mode .weekly-head,.dark-mode .tabs,.dark-mode .week-controls { border-color:rgba(132,184,196,0.1); background:#162228; }
+.dark-mode .weekly-eyebrow { color:#D4B475; }
+.dark-mode .tab { color:#A8B7BC; }
+.dark-mode .tab.active { background:linear-gradient(135deg,#215759,#153A3C); color:#ECF2F4; font-weight:500; }
+.dark-mode .episode-title,.dark-mode .section-title,.dark-mode .archive-title,.dark-mode .week-picker { color:#ECF2F4; font-weight:500; }
+.dark-mode .description,.dark-mode .episode-meta,.dark-mode .chapter-time,.dark-mode .picker-hint,.dark-mode .week-note { color:#A8B7BC; font-weight:300; }
+.dark-mode .episode-label,.dark-mode .chapter-row,.dark-mode .reference-row,.dark-mode .week-button,.dark-mode .back-current,.dark-mode .archive-row.selected .archive-title { color:#84B8C4; font-weight:500; }
+.dark-mode .chapter-list,.dark-mode .chapter-row,.dark-mode .reference-row,.dark-mode .archive-row { border-color:rgba(132,184,196,0.12); }
+.dark-mode .secondary { border-color:rgba(132,184,196,0.16); background:#1C2A31; color:#84B8C4; }
+.dark-mode .notice { background:rgba(132,184,196,0.1); color:#A8D0DA; }
 </style>

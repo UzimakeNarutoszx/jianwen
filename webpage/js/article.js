@@ -15,7 +15,7 @@
   // 返回入口按来源页决定：只认白名单值，其他值（或缺少参数）一律回今日页。
   function resolveBackTarget() {
     const from = searchParams.get('from')
-    const version = encodeURIComponent(window.jianwenSite?.SITE_VERSION || '20261205-4')
+    const version = encodeURIComponent(window.jianwenSite?.SITE_VERSION || '20261206-3')
     if (from === 'discover') return { href: `discover.html?v=${version}`, label: '← 返回发现', fallback: '返回发现页重新选择。' }
     if (from === 'category') {
       const name = (searchParams.get('name') || '').trim()

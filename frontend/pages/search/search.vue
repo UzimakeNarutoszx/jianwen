@@ -765,4 +765,10 @@ export default {
 .dark-mode .search-input {
   color: #F4F7FA !important;
 }
+
+.dark-mode .search-icon,
+.dark-mode .foot-arrow,
+.dark-mode .empty-icon {
+  filter: brightness(0) invert(0.86);
+}
 </style>

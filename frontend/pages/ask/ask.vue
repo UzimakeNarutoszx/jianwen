@@ -13,13 +13,13 @@
       </view>
 
       <view class="ask-hero">
-        <view class="hero-grid"></view>
+        <image class="ask-hero-ambient" src="/static/illustrations/app-ask-guide-bg.webp" mode="aspectFill" />
         <view class="hero-accent-line"></view>
         <view class="ask-orb">
-          <image class="ask-orb-icon" src="/static/brand-icon.png" mode="aspectFit" />
+          <image class="ask-orb-icon" src="/static/3d/ask-prism.webp" mode="aspectFit" />
         </view>
         <view class="ask-hero-copy">
-          <text class="hero-kicker">AI RESEARCH DESK</text>
+          <text class="hero-kicker">研究助理</text>
           <text class="hero-title">问清楚，看明白</text>
           <text class="hero-copy">追问文章，保留依据入口。</text>
         </view>
@@ -40,7 +40,7 @@
       </view>
 
       <view class="section-head">
-        <text class="section-eyebrow">PROMPTS</text>
+        <text class="section-eyebrow">推荐话题</text>
         <text class="section-title">今日可聊</text>
       </view>
       <scroll-view class="prompt-scroll" scroll-x>
@@ -57,7 +57,7 @@
       <view v-if="messages.length" class="chat-card card">
         <view class="chat-card-head">
           <view>
-            <text class="chat-eyebrow">CONVERSATION</text>
+            <text class="chat-eyebrow">对话脉络</text>
             <text class="chat-title">研究对话</text>
           </view>
           <text class="chat-state">最近 {{ chatNavItems.length }} 轮</text>
@@ -819,84 +819,29 @@ export default {
 <style scoped>
 .ask-page {
   min-height: 100vh;
-  padding-bottom: calc(248rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(258rpx + env(safe-area-inset-bottom));
   background:
-    radial-gradient(circle at 16% 0%, rgba(214, 184, 112, 0.28) 0, rgba(214, 184, 112, 0) 280rpx),
-    radial-gradient(circle at 88% 8%, rgba(31, 95, 122, 0.18) 0, rgba(31, 95, 122, 0) 330rpx),
-    linear-gradient(180deg, #F8F5EC 0%, #EDF5F7 460rpx, #F5F7F4 100%);
+    radial-gradient(ellipse 90% 340rpx at 50% 0%, rgba(198, 166, 110, 0.03) 0%, rgba(198, 166, 110, 0) 100%),
+    #F2F3EE;
 }
 
 .ask-scroll {
-  padding: calc(96rpx + env(safe-area-inset-top)) 48rpx 72rpx;
+  padding: calc(92rpx + env(safe-area-inset-top)) 40rpx 96rpx;
 }
 
 .topbar > view {
   display: flex;
   flex-direction: column;
-  gap: 16rpx;
+  gap: 14rpx;
 }
 
 .section-title {
   display: block;
   margin: 64rpx 0 34rpx;
-  color: #14212B;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 34rpx;
-  font-weight: 900;
-}
-
-.ask-hero {
-  display: flex;
-  align-items: center;
-  gap: 28rpx;
-  padding: 38rpx;
-  overflow: hidden;
-  background:
-    linear-gradient(135deg, rgba(31,95,122,0.94), rgba(18,55,75,0.9)),
-    linear-gradient(135deg, rgba(212,170,78,0.2), transparent);
-}
-
-.ask-orb {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 120rpx;
-  height: 120rpx;
-  border: 1rpx solid rgba(255,255,255,0.36);
-  border-radius: 34rpx;
-  background: rgba(255,255,255,0.16);
-}
-
-.ask-orb-icon {
-  width: 66rpx;
-  height: 66rpx;
-}
-
-.ask-hero-copy {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: 12rpx;
-}
-
-.hero-kicker {
-  color: #D4AA4E;
-  font-size: 20rpx;
-  font-weight: 900;
-}
-
-.hero-title {
-  color: #FFFFFF;
-  font-size: 36rpx;
-  line-height: 1.26;
-  font-weight: 900;
-}
-
-.hero-copy {
-  color: rgba(255,255,255,0.82);
-  font-size: 24rpx;
-  line-height: 1.55;
+  font-weight: 700;
 }
 
 .prompt-scroll {
@@ -906,7 +851,7 @@ export default {
 
 .prompt-row {
   display: inline-flex;
-  gap: 34rpx;
+  gap: 20rpx;
   padding-bottom: 22rpx;
 }
 
@@ -914,16 +859,16 @@ export default {
   width: 344rpx;
   min-height: 154rpx;
   padding: 36rpx;
-  border: 1rpx solid rgba(255,255,255,0.88);
-  border-radius: 28rpx;
-  background: rgba(255,255,255,0.82);
-  color: #143E52;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 26rpx;
+  background: #F7F8F4;
+  color: #164446;
   font-size: 27rpx;
   line-height: 1.45;
   text-align: left;
   white-space: normal;
-  font-weight: 900;
-  box-shadow: 0 18rpx 42rpx rgba(31, 47, 58, 0.09);
+  font-weight: 600;
+  box-shadow: 0 12rpx 32rpx rgba(24, 42, 44, 0.05);
 }
 
 .followup-card,
@@ -958,21 +903,22 @@ export default {
 }
 
 .followup-chip {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   position: relative;
   flex: 0 0 auto;
   min-height: 58rpx;
   max-width: 280rpx;
   margin: 0;
-  padding: 0 22rpx;
+  padding: 0 24rpx;
   border: 1rpx solid #CFE0E7;
   border-radius: 999rpx;
   background: #F2F7F9;
   color: #1F5F7A;
   font-size: 24rpx;
   font-weight: 800;
-  line-height: 58rpx;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -1016,15 +962,8 @@ export default {
 
 .dark-mode.ask-page {
   background:
-    radial-gradient(circle at 16% 0%, rgba(187, 141, 45, 0.18) 0, rgba(187, 141, 45, 0) 280rpx),
-    radial-gradient(circle at 88% 8%, rgba(75, 154, 187, 0.16) 0, rgba(75, 154, 187, 0) 330rpx),
-    linear-gradient(180deg, #0E1720 0%, #101820 100%) !important;
-}
-
-.dark-mode .ask-hero {
-  background:
-    linear-gradient(135deg, rgba(31,95,122,0.86), rgba(16,39,55,0.94)),
-    linear-gradient(135deg, rgba(212,170,78,0.14), transparent) !important;
+    radial-gradient(ellipse 90% 320rpx at 50% 0%, rgba(132, 184, 196, 0.03) 0%, rgba(132, 184, 196, 0) 100%),
+    #111B20 !important;
 }
 
 .chat-nav-panel {
@@ -1038,10 +977,10 @@ export default {
   width: 260rpx;
   max-height: 360rpx;
   padding: 12rpx;
-  border: 1rpx solid #E1E7EC;
-  border-radius: 16rpx;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 12rpx 36rpx rgba(20, 33, 43, 0.12);
+  border: 1rpx solid rgba(24, 42, 44, 0.08);
+  border-radius: 18rpx;
+  background: #FFFFFF;
+  box-shadow: 0 14rpx 36rpx rgba(24, 42, 44, 0.1);
   transform: translateY(-50%);
 }
 
@@ -1054,13 +993,13 @@ export default {
   padding: 12rpx 14rpx;
   border-radius: 12rpx;
   background: transparent;
-  color: #8A949E;
+  color: #708082;
   text-align: left;
 }
 
 .chat-nav-item.active {
-  background: #EDF5F7;
-  color: #1F5F7A;
+  background: rgba(31, 95, 98, 0.08);
+  color: #1F5F62;
 }
 
 .chat-nav-title,
@@ -1159,22 +1098,23 @@ export default {
   left: 0;
   right: 0;
   height: var(--status-bar-height);
-  background: #FFFFFF;
+  background: #F2F3EE;
   pointer-events: none;
 }
 
 .dark-mode.ask-page::before {
-  background: #0E1720;
+  background: #111B20;
 }
 /* #endif */
 
 .ask-topbar {
-  min-height: 138rpx;
-  margin: -16rpx -10rpx 34rpx;
+  min-height: 132rpx;
+  margin: -16rpx -10rpx 32rpx;
 }
 
 .ask-topbar .subtle {
-  margin-top: 14rpx;
+  margin-top: 10rpx;
+  font-variant-numeric: tabular-nums;
 }
 
 .top-status {
@@ -1184,11 +1124,11 @@ export default {
   flex: 0 0 auto;
   align-items: center;
   gap: 10rpx;
-  min-height: 52rpx;
+  min-height: 50rpx;
   padding: 0 18rpx;
-  border: 1rpx solid rgba(212, 170, 78, 0.34);
+  border: 1rpx solid rgba(184, 147, 82, 0.28);
   border-radius: 999rpx;
-  background: rgba(255,255,255,0.66);
+  background: #FCFDFB;
 }
 
 .ask-topbar > .top-status {
@@ -1197,18 +1137,17 @@ export default {
 }
 
 .status-dot {
-  width: 12rpx;
-  height: 12rpx;
+  width: 10rpx;
+  height: 10rpx;
   border-radius: 999rpx;
-  background: #D4AA4E;
-  box-shadow: 0 0 18rpx rgba(212, 170, 78, 0.7);
+  background: #B89352;
 }
 
 .status-text {
-  color: #7C5C18;
+  color: #826227;
   font-size: 22rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .ask-hero {
@@ -1217,83 +1156,87 @@ export default {
   flex-wrap: wrap;
   align-items: center;
   gap: 26rpx;
-  padding: 36rpx;
-  border: 1rpx solid rgba(255,255,255,0.86);
-  border-radius: 34rpx;
+  padding: 34rpx 34rpx 34rpx 38rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 28rpx;
   overflow: hidden;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.88), rgba(255,255,255,0.48)),
-    linear-gradient(135deg, rgba(245,235,207,0.9), rgba(226,240,244,0.78));
-  box-shadow: 0 28rpx 80rpx rgba(48, 65, 72, 0.12);
+  background: #F7F8F4;
+  box-shadow: 0 16rpx 40rpx rgba(24, 42, 44, 0.05);
 }
 
-.hero-grid,
-.hero-accent-line {
+.ask-hero-ambient {
   position: absolute;
-  pointer-events: none;
-}
-
-.hero-grid {
   top: 0;
   right: 0;
   bottom: 0;
   left: 0;
-  opacity: 0.24;
-  background-image:
-    linear-gradient(rgba(31,95,122,0.08) 1rpx, transparent 1rpx),
-    linear-gradient(90deg, rgba(31,95,122,0.08) 1rpx, transparent 1rpx);
-  background-size: 62rpx 62rpx;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.28;
+  pointer-events: none;
 }
 
 .hero-accent-line {
+  position: absolute;
   top: 0;
   left: 0;
-  width: 10rpx;
+  width: 8rpx;
   height: 100%;
-  background: linear-gradient(180deg, #D4AA4E, #1F5F7A);
+  background: linear-gradient(180deg, #B89352, #1F5F62);
+  pointer-events: none;
 }
 
 .ask-orb {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
   width: 112rpx;
   height: 112rpx;
-  border-color: rgba(31,95,122,0.14);
-  border-radius: 28rpx;
-  background:
-    linear-gradient(135deg, rgba(31,95,122,0.12), rgba(212,170,78,0.1)),
-    rgba(255,255,255,0.72);
-  box-shadow: 0 18rpx 42rpx rgba(31, 95, 122, 0.12);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 26rpx;
+  background: #FCFDFB;
+  box-shadow: 0 10rpx 24rpx rgba(24, 42, 44, 0.05);
 }
 
 .ask-orb-icon {
-  width: 78rpx;
-  height: 78rpx;
+  width: 84rpx;
+  height: 84rpx;
 }
 
 .ask-hero-copy {
   position: relative;
   z-index: 1;
+  display: flex;
   flex: 1 1 360rpx;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10rpx;
 }
 
 .hero-kicker {
-  color: #987221;
-  font-size: 21rpx;
+  color: #8E6D2F;
+  font-size: 22rpx;
   line-height: 1.25;
-  letter-spacing: 0;
+  font-weight: 600;
+  letter-spacing: 3rpx;
 }
 
 .hero-title {
-  color: #101D28;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 38rpx;
-  line-height: 1.22;
+  line-height: 1.24;
+  font-weight: 700;
 }
 
 .hero-copy {
-  color: #52616D;
+  color: #526466;
   font-size: 24rpx;
-  line-height: 1.42;
+  line-height: 1.48;
 }
 
 .hero-metrics {
@@ -1311,56 +1254,59 @@ export default {
   flex-direction: column;
   gap: 6rpx;
   padding: 18rpx 16rpx;
-  border: 1rpx solid rgba(255,255,255,0.78);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
   border-radius: 20rpx;
-  background: rgba(255,255,255,0.64);
-  box-shadow: 0 14rpx 34rpx rgba(20, 33, 43, 0.07);
+  background: #FCFDFB;
+  box-shadow: 0 8rpx 20rpx rgba(24, 42, 44, 0.04);
 }
 
 .metric-chip.primary {
-  background: linear-gradient(135deg, rgba(31,95,122,0.94), rgba(18,55,75,0.9));
+  border-color: rgba(22, 68, 70, 0.2);
+  background: linear-gradient(135deg, #246467, #164446);
 }
 
 .metric-value {
-  color: #132A38;
+  color: #162628;
   font-size: 27rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .metric-label {
-  color: #6C7880;
+  color: #5F7072;
   font-size: 20rpx;
   line-height: 1.25;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .metric-chip.primary .metric-value,
 .metric-chip.primary .metric-label {
-  color: #FFFFFF;
+  color: #FCFDFB;
 }
 
 .section-head {
   display: flex;
   flex-direction: column;
   gap: 8rpx;
-  margin: 58rpx 0 28rpx;
+  margin: 56rpx 0 26rpx;
 }
 
 .section-eyebrow,
 .chat-eyebrow {
-  color: #987221;
-  font-size: 21rpx;
+  color: #8E6D2F;
+  font-size: 22rpx;
   line-height: 1.25;
-  font-weight: 900;
-  letter-spacing: 0;
+  font-weight: 600;
+  letter-spacing: 3rpx;
 }
 
 .section-title {
   margin: 0;
-  color: #14212B;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 34rpx;
   line-height: 1.3;
+  font-weight: 700;
 }
 
 .prompt-row {
@@ -1375,12 +1321,10 @@ export default {
   width: 430rpx;
   min-height: 112rpx;
   padding: 22rpx 24rpx;
-  border: 1rpx solid rgba(255,255,255,0.88);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
   border-radius: 999rpx;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.9), rgba(244,250,250,0.74)),
-    linear-gradient(135deg, rgba(31,95,122,0.08), rgba(212,170,78,0.1));
-  box-shadow: 0 18rpx 42rpx rgba(31, 47, 58, 0.09);
+  background: #FCFDFB;
+  box-shadow: 0 12rpx 30rpx rgba(24, 42, 44, 0.05);
 }
 
 .prompt-card:active,
@@ -1398,7 +1342,7 @@ export default {
   width: 64rpx;
   height: 64rpx;
   border-radius: 999rpx;
-  background: rgba(31,95,122,0.1);
+  background: rgba(31, 95, 98, 0.09);
 }
 
 /* 提示卡整卡可点；图标区补一层透明命中区，避免小尺寸卡片难点。 */
@@ -1412,41 +1356,43 @@ export default {
 }
 
 .prompt-index {
-  color: #1F5F7A;
+  color: #1F5F62;
   font-size: 21rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .prompt-text {
   flex: 1;
   min-width: 0;
-  color: #143E52;
+  color: #164446;
   font-size: 25rpx;
   line-height: 1.45;
-  font-weight: 900;
+  font-weight: 600;
   white-space: normal;
   text-align: left;
 }
 
 .chat-card {
   padding: 34rpx;
-  margin-top: 42rpx;
+  margin-top: 40rpx;
 }
 
 .chat-earlier {
   margin: 4rpx 0 24rpx;
   padding: 18rpx 24rpx;
   border-radius: 999rpx;
-  background: rgba(31, 95, 122, 0.06);
-  color: #5D6B73;
+  background: rgba(31, 95, 98, 0.06);
+  color: #526466;
   font-size: 24rpx;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .dark-mode .chat-earlier {
-  background: rgba(255, 255, 255, 0.06);
-  color: #A9B6BE;
+  background: rgba(132, 184, 196, 0.08);
+  color: #A8B7BC;
 }
 
 .chat-card-head {
@@ -1454,61 +1400,64 @@ export default {
   align-items: flex-start;
   justify-content: space-between;
   gap: 24rpx;
-  padding-bottom: 30rpx;
-  margin-bottom: 34rpx;
-  border-bottom: 1rpx solid rgba(31,95,122,0.1);
+  padding-bottom: 28rpx;
+  margin-bottom: 32rpx;
+  border-bottom: 1rpx solid rgba(24, 42, 44, 0.07);
 }
 
 .dark-mode .chat-card-head {
-  border-bottom-color: rgba(126,184,209,0.14);
+  border-bottom-color: rgba(132, 184, 196, 0.12);
 }
 
 .chat-title {
   display: block;
   margin-top: 8rpx;
-  color: #14212B;
-  font-size: 31rpx;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: 32rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .chat-state {
   flex: 0 0 auto;
   padding: 8rpx 16rpx;
   border-radius: 999rpx;
-  background: rgba(31,95,122,0.1);
-  color: #1F5F7A;
+  background: rgba(31, 95, 98, 0.09);
+  color: #1F5F62;
   font-size: 22rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .followup-card {
   position: static;
   margin-top: 34rpx;
-  padding: 22rpx 0 22rpx 24rpx;
-  border: 1rpx solid rgba(255,255,255,0.82);
-  border-radius: 28rpx;
+  padding: 24rpx 0 24rpx 24rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 26rpx;
   overflow: hidden;
-  background: rgba(255,255,255,0.88);
-  box-shadow: 0 18rpx 48rpx rgba(20, 33, 43, 0.11);
+  background: #FCFDFB;
+  box-shadow: 0 14rpx 36rpx rgba(24, 42, 44, 0.05);
 }
 
 .followup-title {
   margin-bottom: 16rpx;
-  color: #14212B;
+  color: #162628;
 }
 
 .followup-chip {
   min-height: 60rpx;
   max-width: 330rpx;
-  border-color: rgba(31,95,122,0.14);
-  background: rgba(31,95,122,0.08);
-  line-height: 60rpx;
+  padding: 0 24rpx;
+  border-color: rgba(31, 95, 98, 0.14);
+  background: rgba(31, 95, 98, 0.07);
+  line-height: 1;
 }
 
 .font-large .hero-title {
-  font-size: 46rpx;
+  font-size: 44rpx;
 }
 
 .font-large .prompt-text {
@@ -1516,7 +1465,7 @@ export default {
 }
 
 .font-small .hero-title {
-  font-size: 38rpx;
+  font-size: 36rpx;
 }
 
 .font-small .prompt-text {
@@ -1525,14 +1474,13 @@ export default {
 
 .dark-mode .ask-topbar,
 .dark-mode .ask-hero {
-  border-color: rgba(126,184,209,0.14) !important;
-  background:
-    linear-gradient(135deg, rgba(23,35,49,0.9), rgba(17,27,39,0.74)),
-    linear-gradient(135deg, rgba(126,184,209,0.12), rgba(187,141,45,0.08)) !important;
+  border-color: rgba(132, 184, 196, 0.1) !important;
+  background: #162228 !important;
+  box-shadow: 0 18rpx 44rpx rgba(10, 18, 22, 0.24) !important;
 }
 
-.dark-mode .hero-grid {
-  opacity: 0.16;
+.dark-mode .ask-hero-ambient {
+  opacity: 0.07;
 }
 
 .dark-mode .ask-orb,
@@ -1540,13 +1488,31 @@ export default {
 .dark-mode .top-status,
 .dark-mode .prompt-card,
 .dark-mode .followup-card {
-  border-color: rgba(126,184,209,0.16) !important;
-  background: rgba(23,35,49,0.86) !important;
+  border-color: rgba(132, 184, 196, 0.12) !important;
+  background: #1C2A31 !important;
+}
+
+.dark-mode .chat-nav-panel {
+  border-color: rgba(132, 184, 196, 0.14);
+  background: #22333B;
+}
+
+.dark-mode .chat-nav-rail {
+  border: 1rpx solid rgba(132, 184, 196, 0.14);
+  background: rgba(28, 42, 49, 0.72);
+}
+
+.dark-mode .chat-nav-mark::after {
+  background: rgba(168, 183, 188, 0.42);
+}
+
+.dark-mode .chat-nav-mark.active::after {
+  background: #84B8C4;
 }
 
 /* 消息气泡 / 输入区已抽成组件，暗色统一由组件内的 CSS 变量切换。 */
 .dark-mode .metric-chip.primary {
-  background: linear-gradient(135deg, rgba(31,95,122,0.9), rgba(16,39,55,0.94)) !important;
+  background: linear-gradient(135deg, #215759, #153A3C) !important;
 }
 
 .dark-mode .page-title,
@@ -1555,40 +1521,44 @@ export default {
 .dark-mode .chat-title,
 .dark-mode .followup-title,
 .dark-mode .metric-value {
-  color: #F4F7FA !important;
+  color: #ECF2F4 !important;
+  font-weight: 500;
 }
 
 .dark-mode .hero-copy,
 .dark-mode .metric-label {
-  color: #B6C2CC !important;
+  color: #A8B7BC !important;
+  font-weight: 300;
 }
 
 .dark-mode .hero-kicker,
 .dark-mode .section-eyebrow,
 .dark-mode .chat-eyebrow,
 .dark-mode .status-text {
-  color: #D4AA4E !important;
+  color: #D4B475 !important;
+  font-weight: 500;
 }
 
 .dark-mode .prompt-text,
 .dark-mode .prompt-index,
 .dark-mode .chat-state {
-  color: #7EB8D1 !important;
+  color: #84B8C4 !important;
+  font-weight: 500;
 }
 
 .dark-mode .prompt-icon-wrap,
 .dark-mode .followup-chip {
-  background: rgba(126,184,209,0.12) !important;
+  background: rgba(132, 184, 196, 0.12) !important;
 }
 
 /* 回答下方的“依据”列表：每条都可点击跳到文章详情。 */
 .citation-card {
   margin: -8rpx 0 34rpx;
   padding: 24rpx 26rpx;
-  border: 1rpx solid rgba(31, 95, 122, 0.12);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
   border-radius: 22rpx;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.84), rgba(244, 249, 250, 0.7));
-  box-shadow: 0 12rpx 30rpx rgba(20, 33, 43, 0.05);
+  background: #FCFDFB;
+  box-shadow: 0 10rpx 26rpx rgba(24, 42, 44, 0.04);
 }
 
 .citation-head {
@@ -1600,14 +1570,14 @@ export default {
 }
 
 .citation-title {
-  color: #1F5F7A;
+  color: #1F5F62;
   font-size: 23rpx;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 2rpx;
 }
 
 .citation-count {
-  color: #7C8790;
+  color: #6E7E80;
   font-size: 21rpx;
   font-variant-numeric: tabular-nums;
 }
@@ -1631,15 +1601,15 @@ export default {
 }
 
 .citation-row-hover {
-  background: rgba(31, 95, 122, 0.06);
+  background: rgba(31, 95, 98, 0.06);
 }
 
 .citation-index {
   flex: 0 0 auto;
   min-width: 40rpx;
-  color: #B98A28;
+  color: #9A7532;
   font-size: 21rpx;
-  font-weight: 900;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1652,14 +1622,14 @@ export default {
 }
 
 .citation-name {
-  color: #143E52;
+  color: #164446;
   font-size: 25rpx;
-  font-weight: 900;
+  font-weight: 600;
   text-wrap: pretty;
 }
 
 .citation-quote {
-  color: #5D6B73;
+  color: #526466;
   font-size: 22rpx;
   line-height: 1.55;
   text-wrap: pretty;
@@ -1667,45 +1637,45 @@ export default {
 
 .citation-arrow {
   flex: 0 0 auto;
-  color: #1F5F7A;
+  color: #1F5F62;
   font-size: 24rpx;
   line-height: 1;
   transform: translateY(2rpx);
 }
 
 .dark-mode .citation-card {
-  border-color: rgba(126, 184, 209, 0.16);
-  background: linear-gradient(180deg, rgba(26, 40, 52, 0.9), rgba(21, 33, 44, 0.86));
-  box-shadow: 0 14rpx 32rpx rgba(0, 0, 0, 0.18);
+  border-color: rgba(132, 184, 196, 0.12);
+  background: #1C2A31;
+  box-shadow: 0 14rpx 32rpx rgba(10, 18, 22, 0.22);
 }
 
 .dark-mode .citation-title,
 .dark-mode .citation-arrow {
-  color: #7EB8D1;
+  color: #84B8C4;
 }
 
 .dark-mode .citation-count,
 .dark-mode .citation-quote {
-  color: #A9B6BE;
+  color: #A8B7BC;
 }
 
 .dark-mode .citation-name {
-  color: #F4F7FA;
+  color: #ECF2F4;
 }
 
 .dark-mode .citation-index {
   color: #D4AA4E;
 }
 
-/* 暗色字重整体降 40%，避免浅色文字在暗底发胖。 */
+/* 暗色字重收敛为标准字重，避免浅色文字在暗底发胖。 */
 .dark-mode .citation-title,
 .dark-mode .citation-name,
 .dark-mode .citation-index {
-  font-weight: 540;
+  font-weight: 500;
 }
 
 .dark-mode .citation-quote {
-  font-weight: 240;
+  font-weight: 300;
 }
 
 @media screen and (max-width: 900px) {

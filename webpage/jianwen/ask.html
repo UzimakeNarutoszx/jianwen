@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>AI 问问 · 见闻</title>
-  <link rel="stylesheet" href="../css/site.css?v=20261205-4">
-  <link rel="stylesheet" href="../css/pages/jianwen-ask.css?v=20261205-4">
+  <link rel="stylesheet" href="../css/site.css?v=20261206-3">
+  <link rel="stylesheet" href="../css/pages/jianwen-ask.css?v=20261206-3">
 
-  <link rel="stylesheet" href="../css/ask.css?v=20261205-4">
-<link rel="stylesheet" href="../css/editorial.css?v=20261205-4">
+  <link rel="stylesheet" href="../css/ask.css?v=20261206-3">
+<link rel="stylesheet" href="../css/editorial.css?v=20261206-3">
 <link rel="icon" href="../assets/agents-96.png?v=agents-1" type="image/png">
 <style>
   /* 回答下方的“依据”列表：每条都可点击跳到文章详情。 */
@@ -101,15 +102,18 @@
   <main class="page-shell ask-page">
     <section class="ask-hero">
       <div>
-        <p class="eyebrow">JIANWEN / POLICY RESEARCH ASSISTANT</p>
+        <p class="eyebrow">见闻研究助理</p>
         <h1>把问题问深，<br>把判断落稳。</h1>
         <p>围绕政策、文章和正在发生的事继续追问。回答仅供学习与研究参考，请结合原文和可靠来源判断。</p>
         <p id="ai-quota" class="ai-quota" role="status" aria-live="polite">今日剩余额度：加载中</p>
       </div>
-      <aside class="ask-status-card" aria-label="AI 服务状态">
-        <span class="status-dot" aria-hidden="true"></span>
-        <div><strong>见闻研究助理</strong><small id="context-state">可直接开始提问</small></div>
-      </aside>
+      <div class="ask-hero-aside">
+        <img class="ask-prism-art" src="../assets/3d/ask-prism.webp?v=20261206-3" alt="见闻研究助理棱镜三维视觉" onerror="this.hidden=true">
+        <aside class="ask-status-card" aria-label="AI 服务状态">
+          <span class="status-dot" aria-hidden="true"></span>
+          <div><strong>见闻研究助理</strong><small id="context-state">可直接开始提问</small></div>
+        </aside>
+      </div>
     </section>
 
     <section class="ask-workspace" aria-labelledby="ask-title">
@@ -140,16 +144,16 @@
       <span id="ai-quota-dock" class="ai-quota-dock" role="status" aria-live="polite">今日剩余额度：加载中</span>
       <input id="ask-input" aria-label="你的问题" required maxlength="2000" autocomplete="off" placeholder="例如：这件事和我有什么关系？">
       <button id="ask-stop" class="ask-stop" type="button" hidden>停止生成</button>
-      <button id="ask-submit" class="button button-primary" type="submit">开始提问 <span class="icon" aria-hidden="true">→</span></button>
+      <button id="ask-submit" class="button button-primary" type="submit">开始提问</button>
     </form>
     <div id="answer-actions" class="answer-actions" hidden><button id="ask-retry" type="button" hidden>重新尝试</button><button id="answer-copy-button" type="button" disabled>复制回答</button></div>
     <p id="ask-status" class="ask-feedback" role="status" aria-live="polite">每次提问独立生成回答；从文章进入时会带入该文章的上下文。</p>
     <p class="ask-note">提交问题即表示你理解：AI 回答可能不完整，应以原始资料和权威渠道为准。</p>
   </main>
   <footer data-site-footer></footer>
-  <script src="../js/site.js?v=20261205-4"></script>
-  <script src="../js/api-browser.js?v=20261205-4"></script>
-  <script src="../js/ask.js?v=20261205-4"></script>
+  <script src="../js/site.js?v=20261206-3"></script>
+  <script src="../js/api-browser.js?v=20261206-3"></script>
+  <script src="../js/ask.js?v=20261206-3"></script>
   <script>
     /* 引用来源：流式接口只返回纯文本，回答接收完后用最终文本回查一次，
        在回答卡片下方渲染可点击的“依据”。没有引用或解析失败就不显示。 */

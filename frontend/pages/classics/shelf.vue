@@ -338,8 +338,8 @@ export default {
   padding: calc(28rpx + env(safe-area-inset-top)) 0 calc(32rpx + env(safe-area-inset-bottom));
   overflow: hidden;
   background:
-    radial-gradient(circle at 18% 8%, rgba(214, 184, 112, 0.24) 0, rgba(214, 184, 112, 0) 320rpx),
-    linear-gradient(180deg, #F8F5EC 0%, #F2EFE8 54%, #F4EFE4 100%) !important;
+    radial-gradient(ellipse 90% 340rpx at 50% 0%, rgba(198, 166, 110, 0.03) 0%, rgba(198, 166, 110, 0) 100%),
+    #F2F3EE !important;
 }
 
 /* #ifdef APP-PLUS */
@@ -366,19 +366,20 @@ export default {
   max-width: calc(100% - 96rpx);
   min-width: 0;
   padding: 12rpx 22rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.9);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 6rpx 18rpx rgba(20, 33, 43, 0.08);
+  background: #FCFDFB;
+  box-shadow: 0 8rpx 22rpx rgba(24, 42, 44, 0.06);
 }
 
 .shelf-title-text {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: #14212B;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 26rpx;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -388,10 +389,10 @@ export default {
   flex: 0 0 auto;
   padding: 4rpx 12rpx;
   border-radius: 999rpx;
-  background: rgba(31, 95, 122, 0.1);
-  color: #1F5F7A;
+  background: rgba(31, 95, 98, 0.09);
+  color: #1F5F62;
   font-size: 22rpx;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
@@ -484,7 +485,10 @@ export default {
 
 .book-face-front {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   border-radius: 4px 10px 10px 4px;
   overflow: hidden;
   background: #F7F5F0;
@@ -523,6 +527,7 @@ export default {
 
 .fallback-title {
   color: #1F2429;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 17px;
   line-height: 1.35;
   font-weight: 700;
@@ -545,7 +550,10 @@ export default {
 
 .book-cover-sheen {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 48%, rgba(40, 35, 28, 0.05) 100%);
   pointer-events: none;
 }
@@ -650,13 +658,13 @@ export default {
 
 .shelf-ledge {
   position: absolute;
-  left: 40rpx;
-  right: 40rpx;
+  left: 56rpx;
+  right: 56rpx;
   top: calc(50% + 132px);
-  height: 12rpx;
+  height: 6rpx;
   border-radius: 999rpx;
-  background: linear-gradient(90deg, rgba(140, 128, 108, 0.04), rgba(140, 128, 108, 0.16) 24%, rgba(196, 174, 128, 0.24) 50%, rgba(140, 128, 108, 0.16) 76%, rgba(140, 128, 108, 0.04));
-  box-shadow: 0 6rpx 16rpx rgba(20, 33, 43, 0.08);
+  background: linear-gradient(90deg, rgba(24, 42, 44, 0.02), rgba(24, 42, 44, 0.1) 24%, rgba(24, 42, 44, 0.12) 50%, rgba(24, 42, 44, 0.1) 76%, rgba(24, 42, 44, 0.02));
+  box-shadow: 0 8rpx 18rpx rgba(24, 42, 44, 0.08);
   pointer-events: none;
 }
 
@@ -739,29 +747,34 @@ export default {
 /* 暗色模式：温润深色夜读氛围，禁用纯黑底色 */
 .dark-mode.shelf-page {
   background:
-    radial-gradient(circle at 18% 8%, rgba(187, 141, 45, 0.14) 0, rgba(187, 141, 45, 0) 320rpx),
-    linear-gradient(180deg, #0E1720 0%, #101A25 56%, #0D151E 100%) !important;
+    radial-gradient(ellipse 90% 320rpx at 50% 0%, rgba(132, 184, 196, 0.03) 0%, rgba(132, 184, 196, 0) 100%),
+    #111B20 !important;
 }
 
-.dark-mode .shelf-title-pill,
+.dark-mode .shelf-title-pill {
+  border-color: rgba(132, 184, 196, 0.12);
+  background: #1C2A31;
+  box-shadow: 0 8rpx 22rpx rgba(10, 18, 22, 0.26);
+}
+
 .dark-mode .shelf-state-card,
 .dark-mode .shelf-slider-card {
-  border-color: rgba(126, 184, 209, 0.16);
-  background: rgba(23, 35, 49, 0.94);
-  box-shadow: 0 8rpx 22rpx rgba(8, 16, 24, 0.28);
+  border-color: rgba(132, 184, 196, 0.1);
+  background: #162228;
+  box-shadow: 0 8rpx 22rpx rgba(10, 18, 22, 0.26);
 }
 
 .dark-mode .shelf-title-text,
 .dark-mode .shelf-state-title {
-  color: #F4F7FA;
-  font-weight: 360;
+  color: #ECF2F4;
+  font-weight: 500;
 }
 
 .dark-mode .shelf-index-text,
 .dark-mode .shelf-meta-tag,
 .dark-mode .slider-tick-num {
-  background: rgba(126, 184, 209, 0.14);
-  color: #7EB8D1;
+  background: rgba(132, 184, 196, 0.14);
+  color: #84B8C4;
 }
 
 .dark-mode .slider-tick-num {
@@ -772,11 +785,11 @@ export default {
 .dark-mode .shelf-meta-author,
 .dark-mode .shelf-meta-hint,
 .dark-mode .slider-tick-hint {
-  color: #B6C2CC;
+  color: #A8B7BC;
 }
 
 .dark-mode .shelf-ambient-glow {
-  background: radial-gradient(circle, rgba(212, 170, 78, 0.14) 0%, rgba(14, 23, 32, 0) 70%);
+  background: radial-gradient(circle, rgba(212, 180, 117, 0.1) 0%, rgba(17, 27, 32, 0) 70%);
 }
 
 .dark-mode .book-face-front,
@@ -797,7 +810,7 @@ export default {
 
 .dark-mode .fallback-title {
   color: #F4F7FA;
-  font-weight: 420;
+  font-weight: 400;
 }
 
 .dark-mode .fallback-author {
@@ -821,16 +834,16 @@ export default {
 
 .dark-mode .spine-title {
   color: #C4CCD4;
-  font-weight: 350;
+  font-weight: 400;
 }
 
 .dark-mode .spine-no {
   color: #96A1AC;
-  font-weight: 350;
+  font-weight: 400;
 }
 
 .dark-mode .shelf-ledge {
-  background: linear-gradient(90deg, rgba(126, 184, 209, 0.04), rgba(126, 184, 209, 0.16) 24%, rgba(212, 170, 78, 0.18) 50%, rgba(126, 184, 209, 0.16) 76%, rgba(126, 184, 209, 0.04));
-  box-shadow: 0 6rpx 18rpx rgba(8, 16, 24, 0.32);
+  background: linear-gradient(90deg, rgba(132, 184, 196, 0.03), rgba(132, 184, 196, 0.12) 24%, rgba(132, 184, 196, 0.16) 50%, rgba(132, 184, 196, 0.12) 76%, rgba(132, 184, 196, 0.03));
+  box-shadow: 0 6rpx 18rpx rgba(10, 18, 22, 0.3);
 }
 </style>

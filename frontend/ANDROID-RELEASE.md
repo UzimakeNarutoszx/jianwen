@@ -9,11 +9,11 @@
 
 ## 当前版本
 
-当前线上是**原生 1.1.11 / 121**，叠加**资源包 1.2.0 / 126**（2026-12-05：新增 3D 经典书架与 10 部实体封面文献，系统修复按钮错位、暗色模式、朗读定时器、问答引用回填、连续阅读天数与跨端收藏同步等 15 项软件问题）。
+当前线上是**原生 1.1.11 / 121**，叠加**资源包 1.3.0 / 128**（2026-12-06：青墨刊印视觉系统全面升级，新增 Blender 5.2.2 LTS Cycles 3D 资产与 47 张统一画风插画，并修复暗色对比度、问问输入、文章详情卡片、书架底座、唱盘动效与旧版 Android WebView 兼容等 18 项问题）。
 
 - 原生产物：`/downloads/jianwen-1.1.11.apk`（19,199,745 字节）；版本清单 `webpage/downloads/latest.json` 决定 App 检查更新时看到什么。
-- 资源包产物：`/downloads/jianwen-1.2.0.wgt`（1,187,053 字节，SHA-256 `e3795305…`），`wgtVersionCode=126`、`wgtBaseVersionCode=121`，只推给原生 121 的用户。
-- 重新生成资源包：`cli publish app --type wgt --project <frontend绝对路径> --name jianwen-1.2.0.wgt --path <输出目录>`；HBuilderX 版本需与基座 SDK 一致（当前 5.34），否则 wgt 在手机上可能异常。
+- 资源包产物：`/downloads/jianwen-1.3.0.wgt`（1,368,737 字节，SHA-256 `9a2db398…`），`wgtVersionCode=128`、`wgtBaseVersionCode=121`，只推给原生 121 的用户。
+- 重新生成资源包：`cli publish app --type wgt --project <frontend绝对路径> --name jianwen-1.3.0.wgt --path <输出目录>`；HBuilderX 版本需与基座 SDK 一致（当前 5.34），否则 wgt 在手机上可能异常。
 - 热更新不换签名、不走云打包，装完自动重启；改动只限 JS/CSS/静态资源，碰原生能力或权限时必须出整包。
 
 关键约束：

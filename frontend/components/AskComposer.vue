@@ -149,8 +149,8 @@ export default {
   white-space: nowrap;
 }
 
-:is(.composer-input):focus,
-:is(.composer-input):focus-visible {
+.composer-input:focus,
+.composer-input:focus-visible {
   outline: 0;
   border-color: transparent;
   box-shadow: 0 0 0 2rpx var(--jw-focus), 0 0 0 8rpx var(--jw-focus-halo);
@@ -158,27 +158,31 @@ export default {
 }
 
 /* 暗色走局部变量换值，避免整段 !important。 */
-.composer.is-dark {
+.composer-shell.is-dark .composer {
   border-color: rgba(126, 184, 209, 0.16);
   background: rgba(23, 35, 49, 0.94);
-  box-shadow: 0 -14rpx 44rpx rgba(0, 0, 0, 0.28);
+  box-shadow: 0 -14rpx 44rpx rgba(10, 18, 22, 0.28);
 }
 
-.composer.is-dark .tool-button {
+.composer-shell.is-dark .tool-button {
   background: rgba(126, 184, 209, 0.12);
 }
 
-.composer.is-dark .composer-input {
+.composer-shell.is-dark .tool-icon {
+  filter: brightness(0) invert(0.86);
+}
+
+.composer-shell.is-dark .composer-input {
   border-color: rgba(126, 184, 209, 0.16);
   background: rgba(23, 35, 49, 0.86);
   color: #eef4f6;
 }
 
-.composer.is-dark .send-button {
+.composer-shell.is-dark .send-button {
   background: linear-gradient(135deg, rgba(31, 95, 122, 0.9), rgba(16, 39, 55, 0.94));
 }
 
-.composer.is-dark .send-text {
-  font-weight: 360;
+.composer-shell.is-dark .send-text {
+  font-weight: 400;
 }
 </style>

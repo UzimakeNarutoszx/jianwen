@@ -1,5 +1,10 @@
 <template>
   <view :class="['state-view', `state-${state}`, darkMode ? 'dark-mode' : '']" role="status" aria-live="polite">
+    <view v-if="illustration || $slots.illustration" class="state-illustration-slot">
+      <slot name="illustration">
+        <image v-if="illustration" class="state-illustration" :src="illustration" mode="aspectFit" />
+      </slot>
+    </view>
     <view v-if="state === 'loading'" class="state-loader" aria-hidden="true">
       <text class="state-dot"></text>
       <text class="state-dot"></text>
@@ -35,6 +40,7 @@ export default {
       validator: value => ['loading', 'empty', 'error'].indexOf(value) !== -1
     },
     message: { type: String, default: '' },
+    illustration: { type: String, default: '' },
     darkMode: { type: Boolean, default: false }
   },
   emits: ['retry'],
@@ -59,13 +65,25 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 16rpx;
-  padding: 40rpx 32rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.86);
-  border-radius: 28rpx;
-  background: var(--jw-surface-card);
-  box-shadow: 0 8rpx 24rpx rgba(31, 47, 58, 0.04);
+  padding: 44rpx 34rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 26rpx;
+  background: var(--jw-surface-card, #F7F8F4);
+  box-shadow: 0 14rpx 38rpx rgba(24, 42, 44, 0.05);
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.state-illustration-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6rpx;
+}
+
+.state-illustration {
+  width: 140rpx;
+  height: 140rpx;
 }
 
 .state-loader {
@@ -79,7 +97,7 @@ export default {
   width: 12rpx;
   height: 12rpx;
   border-radius: 999rpx;
-  background: var(--jw-blue);
+  background: var(--jw-blue, #1F5F62);
   opacity: 0.35;
   animation: state-pulse 1.05s ease-in-out infinite;
 }
@@ -99,8 +117,8 @@ export default {
   width: 68rpx;
   height: 68rpx;
   border-radius: 22rpx;
-  background: var(--jw-mist);
-  color: var(--jw-muted);
+  background: var(--jw-mist, #E7ECE8);
+  color: var(--jw-muted, #5F7072);
 }
 
 .mark-error {
@@ -115,7 +133,8 @@ export default {
 }
 
 .state-title {
-  color: var(--jw-ink);
+  color: var(--jw-ink, #182A2C);
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 30rpx;
   line-height: 1.4;
   font-weight: 600;
@@ -124,22 +143,23 @@ export default {
 
 .state-description {
   max-width: 100%;
-  color: var(--jw-muted);
+  color: var(--jw-muted, #5F7072);
   font-size: 25rpx;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
 
 .state-retry {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 76rpx;
   margin: 8rpx 0 0;
-  padding: 0 32rpx;
+  padding: 0 34rpx;
   border-radius: 999rpx;
-  background: rgba(40, 100, 94, 0.1);
-  color: var(--jw-blue);
+  background: rgba(31, 95, 98, 0.09);
+  color: var(--jw-blue, #1F5F62);
+  line-height: 1;
 }
 
 .state-retry::after {
@@ -157,23 +177,29 @@ export default {
 
 .state-retry-text {
   font-size: 27rpx;
-  line-height: 1.4;
+  line-height: 1;
   font-weight: 600;
 }
 
 .dark-mode.state-view {
-  border-color: rgba(126, 184, 209, 0.14);
-  box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.2);
+  border-color: rgba(132, 184, 196, 0.1);
+  background: var(--jw-surface-card, #162228);
+  box-shadow: 0 18rpx 44rpx rgba(10, 18, 22, 0.24);
 }
 
 .dark-mode .state-title {
-  color: #eef4f6;
-  font-weight: 360;
+  color: #ECF2F4;
+  font-weight: 500;
+}
+
+.dark-mode .state-description {
+  color: #A8B7BC;
+  font-weight: 300;
 }
 
 .dark-mode .state-mark {
-  background: rgba(126, 184, 209, 0.12);
-  color: #9fbccb;
+  background: #1C2A31;
+  color: #84B8C4;
 }
 
 .dark-mode .mark-error {
@@ -182,12 +208,12 @@ export default {
 }
 
 .dark-mode .state-retry {
-  background: rgba(126, 184, 209, 0.14);
-  color: #9fd0e2;
+  background: #1C2A31;
+  color: #84B8C4;
 }
 
 .dark-mode .state-retry-text {
-  font-weight: 360;
+  font-weight: 400;
 }
 
 @media (prefers-reduced-motion: reduce) {

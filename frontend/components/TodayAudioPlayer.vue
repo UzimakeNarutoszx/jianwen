@@ -1,7 +1,10 @@
 <template>
   <view :class="['today-audio', darkMode ? 'is-dark' : '']">
     <view class="audio-head">
-      <text class="audio-eyebrow">今日朗读</text>
+      <view class="audio-head-brand">
+        <image :class="['audio-disc-3d', playing ? 'is-spinning' : '']" src="/static/3d/today-audio-disc.webp" mode="aspectFit" />
+        <text class="audio-eyebrow">今日朗读</text>
+      </view>
       <text class="audio-count">
         <text class="audio-position">{{ positionLabel }}</text>
         <text class="audio-total">/ {{ totalLabel }} 篇</text>
@@ -63,8 +66,8 @@
         :max="1000"
         :step="1"
         :disabled="disabled"
-        active-color="#1F5F7A"
-        background-color="rgba(31,95,122,0.16)"
+        :active-color="darkMode ? '#84B8C4' : '#1F5F62'"
+        :background-color="darkMode ? 'rgba(132,184,196,0.18)' : 'rgba(31,95,98,0.16)'"
         block-size="18"
         :aria-label="`播放进度 ${currentLabel} / ${durationLabel}`"
         @changing="onSeeking"
@@ -929,13 +932,13 @@ export default {
   flex-direction: column;
   gap: 26rpx;
   padding: 30rpx 32rpx 32rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.88);
-  border-radius: 28rpx;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 24rpx 60rpx rgba(31, 47, 58, 0.1);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 26rpx;
+  background: #F7F8F4;
+  box-shadow: 0 16rpx 40rpx rgba(24, 42, 44, 0.05);
 }
 
-/* 顶行：小标题 + 篇数 */
+/* 顶行：唱片视觉 + 小标题 + 篇数 */
 .audio-head {
   display: flex;
   align-items: center;
@@ -943,21 +946,44 @@ export default {
   gap: 18rpx;
 }
 
+.audio-head-brand {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  min-width: 0;
+}
+
+.audio-disc-3d {
+  flex: 0 0 auto;
+  width: 54rpx;
+  height: 54rpx;
+  border-radius: 999rpx;
+}
+
+.audio-disc-3d.is-spinning {
+  animation: audio-disc-spin 3.2s ease-in-out infinite;
+}
+
+@keyframes audio-disc-spin {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2rpx) scale(1.06); }
+}
+
 .audio-eyebrow {
-  color: #1F5F7A;
-  font-size: 22rpx;
+  color: #1F5F62;
+  font-size: 23rpx;
   font-weight: 600;
   letter-spacing: 3rpx;
 }
 
 .audio-count {
-  color: #6C7880;
+  color: #5F7072;
   font-size: 22rpx;
   font-variant-numeric: tabular-nums;
 }
 
 .audio-position {
-  color: #1F5F7A;
+  color: #1F5F62;
   font-weight: 600;
 }
 
@@ -979,7 +1005,8 @@ export default {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  color: #122231;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 34rpx;
   font-weight: 600;
   line-height: 1.45;
@@ -987,7 +1014,7 @@ export default {
 }
 
 .audio-status {
-  color: #6C7880;
+  color: #5F7072;
   font-size: 24rpx;
   line-height: 1.6;
   text-wrap: pretty;
@@ -1003,7 +1030,7 @@ export default {
 
 .audio-voice-label {
   flex: none;
-  color: #6C7880;
+  color: #5F7072;
   font-size: 24rpx;
   letter-spacing: 1rpx;
 }
@@ -1024,19 +1051,19 @@ export default {
   min-height: 60rpx;
   padding: 0 20rpx;
   border-radius: 16rpx;
-  background: rgba(31, 95, 122, 0.07);
-  box-shadow: 0 0 0 1rpx rgba(31, 95, 122, 0.08), 0 6rpx 16rpx rgba(31, 47, 58, 0.05);
+  background: #FCFDFB;
+  box-shadow: 0 0 0 1rpx rgba(31, 95, 98, 0.08), 0 6rpx 16rpx rgba(24, 42, 44, 0.04);
   transition: background 140ms ease, box-shadow 140ms ease;
 }
 
 .audio-voice-trigger.is-locked {
-  background: rgba(108, 120, 128, 0.06);
-  box-shadow: 0 0 0 1rpx rgba(108, 120, 128, 0.07);
+  background: rgba(24, 42, 44, 0.04);
+  box-shadow: 0 0 0 1rpx rgba(24, 42, 44, 0.06);
 }
 
 .audio-voice-name {
   overflow: hidden;
-  color: #1F5F7A;
+  color: #1F5F62;
   font-size: 25rpx;
   font-weight: 600;
   line-height: 1;
@@ -1045,12 +1072,12 @@ export default {
 }
 
 .audio-voice-trigger.is-locked .audio-voice-name {
-  color: #5C6C75;
+  color: #5F7072;
   font-weight: 400;
 }
 
 .audio-caret {
-  color: #7C8B95;
+  color: #6E7E80;
   font-size: 22rpx;
 }
 
@@ -1066,14 +1093,15 @@ export default {
 .audio-skip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8rpx;
   margin: 0;
   padding: 0 22rpx;
   min-height: 64rpx;
   border: 0;
   border-radius: 999rpx;
-  background: rgba(31, 95, 122, 0.08);
-  color: #1F5F7A;
+  background: rgba(31, 95, 98, 0.08);
+  color: #1F5F62;
   font-size: 24rpx;
   line-height: 1;
 }
@@ -1083,14 +1111,12 @@ export default {
 }
 
 .audio-skip[disabled] {
-  color: #A6B0B6;
-  background: rgba(108, 120, 128, 0.06);
+  color: #A0AEB0;
+  background: rgba(24, 42, 44, 0.05);
 }
 
-/* 图标统一光学对齐：相对文字下移 0.125em，由这个类统一控制 */
+/* 图标统一光学对齐 */
 .audio-icon {
-  position: relative;
-  top: 0.125em;
   font-size: 28rpx;
   line-height: 1;
 }
@@ -1105,9 +1131,10 @@ export default {
   padding: 0;
   border: 0;
   border-radius: 999rpx;
-  background: linear-gradient(135deg, #1F5F7A, #143E52);
-  color: #F7FAF8;
-  box-shadow: 0 16rpx 36rpx rgba(20, 62, 82, 0.24);
+  background: linear-gradient(135deg, #246467, #164446);
+  color: #FCFDFB;
+  line-height: 1;
+  box-shadow: 0 14rpx 32rpx rgba(22, 68, 70, 0.22);
   transition: box-shadow 140ms ease, transform 140ms ease;
 }
 
@@ -1116,7 +1143,7 @@ export default {
 }
 
 .audio-play.is-disabled {
-  background: rgba(108, 120, 128, 0.18);
+  background: rgba(24, 42, 44, 0.14);
   box-shadow: none;
   color: #FFFFFF;
 }
@@ -1146,7 +1173,7 @@ export default {
 }
 
 .audio-time {
-  color: #6C7880;
+  color: #5F7072;
   font-size: 22rpx;
   font-variant-numeric: tabular-nums;
 }
@@ -1159,13 +1186,14 @@ export default {
   gap: 18rpx;
   padding: 16rpx 20rpx;
   border-radius: 18rpx;
-  background: rgba(31, 95, 122, 0.06);
+  background: #FCFDFB;
+  border: 1rpx solid rgba(24, 42, 44, 0.05);
 }
 
 .audio-cache-hint {
   flex: 1;
   min-width: 0;
-  color: #6C7880;
+  color: #5F7072;
   font-size: 22rpx;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
@@ -1173,7 +1201,7 @@ export default {
 }
 
 .audio-cache-hint.is-ready {
-  color: #1F5F7A;
+  color: #1F5F62;
 }
 
 .audio-cache-hint.is-error {
@@ -1190,9 +1218,9 @@ export default {
   min-height: 56rpx;
   border: 0;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 8rpx 20rpx rgba(31, 47, 58, 0.06);
-  color: #1F5F7A;
+  background: rgba(31, 95, 98, 0.09);
+  box-shadow: 0 6rpx 16rpx rgba(24, 42, 44, 0.04);
+  color: #1F5F62;
   font-size: 23rpx;
   line-height: 1;
   white-space: nowrap;
@@ -1204,8 +1232,8 @@ export default {
 }
 
 .audio-cache-action[disabled] {
-  color: #A6B0B6;
-  background: rgba(108, 120, 128, 0.08);
+  color: #A0AEB0;
+  background: rgba(24, 42, 44, 0.06);
   box-shadow: none;
 }
 
@@ -1215,59 +1243,59 @@ export default {
 }
 
 .is-dark.today-audio {
-  border-color: rgba(126, 184, 209, 0.16);
-  background: rgba(23, 35, 49, 0.86);
-  box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.28);
+  border-color: rgba(132, 184, 196, 0.1);
+  background: #162228;
+  box-shadow: 0 18rpx 44rpx rgba(10, 18, 22, 0.24);
 }
 
 .is-dark .audio-eyebrow,
 .is-dark .audio-position {
-  color: #7EB8D1;
+  color: #84B8C4;
 }
 
 .is-dark .audio-count,
 .is-dark .audio-status,
 .is-dark .audio-time,
 .is-dark .audio-voice-label {
-  color: #B6C2CC;
-  font-weight: 240;
+  color: #A8B7BC;
+  font-weight: 300;
 }
 
 .is-dark .audio-title {
   color: #F4F7FA;
-  font-weight: 360;
+  font-weight: 400;
 }
 
 /* 分段是 text 子元素：暗色下显式给同色同字重，避免个别端不继承 */
 .is-dark .audio-title-chunk {
   color: #F4F7FA;
-  font-weight: 360;
+  font-weight: 400;
 }
 
 .is-dark .audio-eyebrow,
 .is-dark .audio-position {
-  font-weight: 360;
+  font-weight: 400;
 }
 
 /* 暗色下拉：靠明度差分层，不用边框 */
 .is-dark .audio-voice-trigger {
-  background: rgba(126, 184, 209, 0.1);
-  box-shadow: 0 0 0 1rpx rgba(126, 184, 209, 0.14), 0 6rpx 16rpx rgba(0, 0, 0, 0.18);
+  background: #1C2A31;
+  box-shadow: 0 0 0 1rpx rgba(132, 184, 196, 0.14), 0 6rpx 16rpx rgba(10, 18, 22, 0.18);
 }
 
 .is-dark .audio-voice-trigger.is-locked {
-  background: rgba(126, 184, 209, 0.05);
-  box-shadow: 0 0 0 1rpx rgba(126, 184, 209, 0.08);
+  background: rgba(132, 184, 196, 0.06);
+  box-shadow: 0 0 0 1rpx rgba(132, 184, 196, 0.08);
 }
 
 .is-dark .audio-voice-name {
   color: #E4EFF5;
-  font-weight: 360;
+  font-weight: 400;
 }
 
 .is-dark .audio-voice-trigger.is-locked .audio-voice-name {
   color: #8B9AA4;
-  font-weight: 240;
+  font-weight: 300;
 }
 
 .is-dark .audio-caret {
@@ -1275,37 +1303,38 @@ export default {
 }
 
 .is-dark .audio-skip {
-  background: rgba(126, 184, 209, 0.1);
+  background: #1C2A31;
   color: #B6C2CC;
-  font-weight: 240;
+  font-weight: 300;
 }
 
 .is-dark .audio-skip[disabled] {
-  background: rgba(126, 184, 209, 0.05);
+  background: rgba(132, 184, 196, 0.05);
   color: #6F7C85;
 }
 
 .is-dark .audio-play {
-  background: linear-gradient(135deg, rgba(126, 184, 209, 0.9), rgba(31, 95, 122, 0.94));
-  color: #101820;
+  background: linear-gradient(135deg, #2A6E7A, #1B4E5A);
+  color: #ECF2F4;
 }
 
 .is-dark .audio-play.is-disabled {
-  background: rgba(126, 184, 209, 0.12);
+  background: rgba(132, 184, 196, 0.12);
   color: #7C8B95;
 }
 
 .is-dark .audio-cache-row {
-  background: rgba(126, 184, 209, 0.07);
+  border-color: rgba(132, 184, 196, 0.08);
+  background: #1C2A31;
 }
 
 .is-dark .audio-cache-hint {
-  color: #B6C2CC;
-  font-weight: 240;
+  color: #A8B7BC;
+  font-weight: 300;
 }
 
 .is-dark .audio-cache-hint.is-ready {
-  color: #7EB8D1;
+  color: #84B8C4;
 }
 
 .is-dark .audio-cache-hint.is-error {
@@ -1313,10 +1342,10 @@ export default {
 }
 
 .is-dark .audio-cache-action {
-  background: rgba(126, 184, 209, 0.1);
+  background: #22333B;
   box-shadow: none;
   color: #B6C2CC;
-  font-weight: 240;
+  font-weight: 300;
 }
 
 .is-dark .audio-cache-action[disabled] {
@@ -1324,6 +1353,12 @@ export default {
 }
 
 .is-dark .audio-cache-action-text {
-  font-weight: 240;
+  font-weight: 300;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-disc-3d.is-spinning {
+    animation: none;
+  }
 }
 </style>

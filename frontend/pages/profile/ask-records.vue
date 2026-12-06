@@ -305,6 +305,9 @@ export default {
 }
 
 .continue-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
   min-width: 132rpx;
   min-height: 62rpx;
@@ -313,9 +316,13 @@ export default {
   background: linear-gradient(135deg, #1F5F7A, #143E52);
   color: #FFFFFF;
   font-size: 24rpx;
-  line-height: 62rpx;
+  line-height: 1;
   font-weight: 900;
   white-space: nowrap;
+}
+
+.continue-button::after {
+  border: 0;
 }
 
 .empty-card {
@@ -380,5 +387,9 @@ export default {
 .dark-mode .source-link,
 .dark-mode .empty-desc {
   color: #B6C2CC;
+}
+
+.dark-mode .empty-icon-image {
+  filter: brightness(0) invert(0.86);
 }
 </style>

@@ -1,10 +1,7 @@
 <template>
   <view :class="['page with-tabbar today-page', darkMode ? 'dark-mode' : '', `font-${fontSize}`]">
     <view class="hero">
-      <view class="hero-glow glow-a"></view>
-      <view class="hero-glow glow-b"></view>
-      <view class="hero-grid"></view>
-
+      <image class="hero-ambient-bg" src="/static/illustrations/app-today-bg.webp" mode="aspectFill" />
       <view class="topbar">
         <view class="brand-lockup">
           <image class="brand-mark" src="/static/brand-icon.png" mode="aspectFit" />
@@ -15,7 +12,7 @@
         </view>
         <view class="today-pill">
           <text class="today-pill-dot"></text>
-          <text class="today-pill-text">今日</text>
+          <text class="today-pill-text">今日刊印</text>
         </view>
       </view>
 
@@ -27,7 +24,7 @@
       </view>
 
       <view class="hero-copy-block">
-        <text class="hero-kicker">DAILY BRIEFING</text>
+        <text class="hero-kicker">今日简报</text>
         <text class="hero-title">今天和你有关的几件事</text>
         <text class="hero-copy">用几分钟，看懂今天值得知道的公共变化。</text>
       </view>
@@ -80,9 +77,10 @@
     <view class="briefing-panel">
       <view v-if="dailyQuote" class="quote-card card">
         <view class="quote-accent"></view>
+        <image class="quote-seal-3d" src="/static/3d/today-quote-seal.webp" mode="aspectFit" />
         <text class="quote-mark">“</text>
         <view class="quote-head">
-          <view>
+          <view class="quote-head-meta">
             <text class="quote-label">今日金句</text>
             <text class="quote-source">{{ quoteSource }}</text>
           </view>
@@ -127,8 +125,8 @@
 
     <view class="article-list">
       <view class="article-section-head">
-        <text class="section-eyebrow">TODAY FILES</text>
-        <text class="section-heading">今日 briefing 卡片流</text>
+        <text class="section-eyebrow">今日必读</text>
+        <text class="section-heading">今日要闻导读</text>
       </view>
 
       <StateView
@@ -139,7 +137,12 @@
         @retry="loadContent()"
       />
 
-      <view v-for="(item, index) in articles" :key="item.id" class="article-card card" @click="openArticle(item.id)">
+      <view
+        v-for="(item, index) in articles"
+        :key="item.id"
+        :class="['article-card card', index === 0 ? 'is-lead' : '']"
+        @click="openArticle(item.id)"
+      >
         <view class="article-media">
           <image class="article-image" :src="item.image" mode="aspectFill" lazy-load />
           <view class="article-image-overlay"></view>
@@ -151,7 +154,10 @@
           </view>
         </view>
         <view class="card-head">
-          <text class="tag">和我有关</text>
+          <view class="card-head-tags">
+            <text class="tag">和我有关</text>
+            <text v-if="index === 0" class="lead-badge">头版导读</text>
+          </view>
           <text :class="['read-state', item.viewed ? 'viewed' : '']">{{ item.viewed ? '已读' : '未读' }}</text>
         </view>
         <text class="article-title">{{ item.title }}</text>
@@ -239,11 +245,11 @@ export default {
     },
     progressOrbStyle() {
       const degrees = Math.round((this.progressPercent / 100) * 360)
-      const center = this.darkMode ? 'rgba(23,35,49,0.96)' : 'rgba(255,255,255,0.92)'
-      const accent = this.darkMode ? '#7EB8D1' : '#1F5F7A'
-      const track = this.darkMode ? 'rgba(126,184,209,0.16)' : 'rgba(31,95,122,0.12)'
+      const center = this.darkMode ? '#162228' : '#FCFDFB'
+      const accent = this.darkMode ? '#84B8C4' : '#1F5F62'
+      const track = this.darkMode ? 'rgba(132,184,196,0.16)' : 'rgba(31,95,98,0.12)'
       return {
-        background: `radial-gradient(circle at 50% 50%, ${center} 0, ${center} 44rpx, transparent 46rpx), conic-gradient(#D4AA4E 0deg, ${accent} ${degrees}deg, ${track} ${degrees}deg)`
+        background: `radial-gradient(circle at 50% 50%, ${center} 0, ${center} 44rpx, transparent 46rpx), conic-gradient(#B89352 0deg, ${accent} ${degrees}deg, ${track} ${degrees}deg)`
       }
     },
     progressFillStyle() {
@@ -477,9 +483,8 @@ export default {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(circle at 18% 0%, rgba(214, 184, 112, 0.34) 0, rgba(214, 184, 112, 0) 280rpx),
-    radial-gradient(circle at 88% 12%, rgba(31, 95, 122, 0.24) 0, rgba(31, 95, 122, 0) 330rpx),
-    linear-gradient(180deg, #F8F5EC 0%, #EDF5F7 460rpx, #F5F7F4 100%);
+    radial-gradient(ellipse 90% 340rpx at 50% 0%, rgba(198, 166, 110, 0.03) 0%, rgba(198, 166, 110, 0) 100%),
+    #F2F3EE;
 }
 
 .hero,
@@ -494,55 +499,27 @@ export default {
 
 .hero {
   position: relative;
-  gap: 34rpx;
-  padding: 28rpx 28rpx 36rpx;
-  margin: -24rpx -18rpx 44rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.86);
-  border-radius: 36rpx;
+  gap: 32rpx;
+  padding: 30rpx 30rpx 34rpx;
+  margin: -18rpx -14rpx 44rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 30rpx;
   overflow: hidden;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.86), rgba(255,255,255,0.48)),
-    linear-gradient(135deg, rgba(245,235,207,0.9), rgba(226,240,244,0.78));
-  box-shadow: 0 28rpx 80rpx rgba(48, 65, 72, 0.12);
+  background: #F7F8F4;
+  box-shadow: 0 18rpx 44rpx rgba(24, 42, 44, 0.05);
 }
 
-.hero-glow,
-.hero-grid {
+.hero-ambient-bg {
   position: absolute;
-  pointer-events: none;
-}
-
-.hero-glow {
-  border-radius: 999rpx;
-  filter: blur(2rpx);
-}
-
-.glow-a {
-  top: -120rpx;
-  right: -100rpx;
-  width: 340rpx;
-  height: 340rpx;
-  background: rgba(212, 170, 78, 0.24);
-}
-
-.glow-b {
-  left: -120rpx;
-  bottom: 160rpx;
-  width: 260rpx;
-  height: 260rpx;
-  background: rgba(31, 95, 122, 0.16);
-}
-
-.hero-grid {
   top: 0;
   right: 0;
   bottom: 0;
   left: 0;
-  opacity: 0.28;
-  background-image:
-    linear-gradient(rgba(31,95,122,0.08) 1rpx, transparent 1rpx),
-    linear-gradient(90deg, rgba(31,95,122,0.08) 1rpx, transparent 1rpx);
-  background-size: 64rpx 64rpx;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.48;
+  pointer-events: none;
 }
 
 .topbar {
@@ -553,14 +530,14 @@ export default {
   justify-content: space-between;
   gap: 24rpx;
   min-height: 0;
-  padding: 0;
+  padding: 0 0 24rpx;
+  margin: 0;
   border: 0;
+  border-bottom: 1rpx solid rgba(24, 42, 44, 0.07);
   border-radius: 0;
-  margin-bottom: 6rpx;
   overflow: visible;
   background: transparent;
   box-shadow: none;
-  transform: translateY(18rpx);
 }
 
 .topbar::after {
@@ -576,55 +553,57 @@ export default {
 
 .brand-mark {
   flex: 0 0 auto;
-  width: 58rpx;
-  height: 58rpx;
-  padding: 12rpx;
-  border-radius: 18rpx;
-  background: rgba(255,255,255,0.76);
-  box-shadow: 0 14rpx 34rpx rgba(31, 95, 122, 0.14);
+  width: 56rpx;
+  height: 56rpx;
+  padding: 10rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 16rpx;
+  background: #FCFDFB;
+  box-shadow: 0 8rpx 20rpx rgba(24, 42, 44, 0.05);
 }
 
 .brand-title {
-  color: #122231;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 44rpx;
   line-height: 1.12;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .date-text {
   display: block;
-  margin-top: 8rpx;
-  color: #687783;
+  margin-top: 6rpx;
+  color: #5F7072;
   font-size: 23rpx;
   line-height: 1.35;
+  font-variant-numeric: tabular-nums;
 }
 
 .today-pill {
-  display: flex;
+  display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 10rpx;
-  min-height: 54rpx;
-  padding: 0 20rpx;
-  border: 1rpx solid rgba(205, 165, 80, 0.34);
+  min-height: 50rpx;
+  padding: 0 18rpx;
+  border: 1rpx solid rgba(184, 147, 82, 0.28);
   border-radius: 999rpx;
-  background: rgba(255,255,255,0.7);
-  box-shadow: 0 12rpx 30rpx rgba(155, 115, 46, 0.1);
+  background: #FCFDFB;
+  box-shadow: 0 6rpx 16rpx rgba(24, 42, 44, 0.04);
 }
 
 .today-pill-dot {
-  width: 12rpx;
-  height: 12rpx;
+  width: 10rpx;
+  height: 10rpx;
   border-radius: 999rpx;
-  background: #C89B39;
-  box-shadow: 0 0 18rpx rgba(200, 155, 57, 0.72);
+  background: #B89352;
 }
 
 .today-pill-text {
-  color: #7C5C18;
-  font-size: 23rpx;
+  color: #826227;
+  font-size: 22rpx;
   line-height: 1.3;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 /* 离线提示：靠 1~3% 明度差分层，不用黑框；一行文字，不打断阅读。 */
@@ -636,8 +615,7 @@ export default {
   gap: 14rpx;
   padding: 16rpx 22rpx;
   border-radius: 18rpx;
-  background: rgba(200, 155, 57, 0.1);
-  box-shadow: 0 8rpx 22rpx rgba(155, 115, 46, 0.08);
+  background: rgba(184, 147, 82, 0.1);
 }
 
 .offline-dot {
@@ -645,14 +623,13 @@ export default {
   width: 12rpx;
   height: 12rpx;
   border-radius: 999rpx;
-  background: #C89B39;
-  box-shadow: 0 0 14rpx rgba(200, 155, 57, 0.58);
+  background: #B89352;
 }
 
 .offline-text {
   flex: 1;
   min-width: 0;
-  color: #7C5C18;
+  color: #7D5E24;
   font-size: 23rpx;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
@@ -661,7 +638,7 @@ export default {
 .offline-retry {
   flex: 0 0 auto;
   padding: 6rpx 10rpx;
-  color: #1F5F7A;
+  color: #1F5F62;
   font-size: 23rpx;
   font-weight: 600;
   line-height: 1.2;
@@ -670,26 +647,28 @@ export default {
 .hero-copy-block {
   position: relative;
   z-index: 1;
-  gap: 16rpx;
+  gap: 14rpx;
 }
 
 .hero-kicker {
-  color: #987221;
-  font-size: 21rpx;
+  color: #8E6D2F;
+  font-size: 22rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 600;
+  letter-spacing: 3rpx;
 }
 
 .hero-title {
-  color: #101D28;
-  font-size: 56rpx;
-  line-height: 1.12;
-  font-weight: 900;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: 54rpx;
+  line-height: 1.16;
+  font-weight: 700;
 }
 
 .hero-copy {
   max-width: 560rpx;
-  color: #52616D;
+  color: #526466;
   font-size: 27rpx;
   line-height: 1.62;
 }
@@ -707,35 +686,37 @@ export default {
   flex: 1;
   min-width: 0;
   flex-direction: column;
-  gap: 6rpx;
+  gap: 8rpx;
   padding: 20rpx 18rpx;
-  border: 1rpx solid rgba(255,255,255,0.78);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
   border-radius: 20rpx;
-  background: rgba(255,255,255,0.64);
-  box-shadow: 0 14rpx 34rpx rgba(20, 33, 43, 0.07);
+  background: #FCFDFB;
+  box-shadow: 0 8rpx 22rpx rgba(24, 42, 44, 0.04);
 }
 
 .stat-chip.primary {
-  background: linear-gradient(135deg, rgba(31,95,122,0.94), rgba(18,55,75,0.9));
+  border-color: rgba(22, 68, 70, 0.2);
+  background: linear-gradient(135deg, #246467, #164446);
 }
 
 .stat-value {
-  color: #132A38;
+  color: #162628;
   font-size: 32rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-label {
-  color: #6C7880;
-  font-size: 20rpx;
+  color: #5F7072;
+  font-size: 21rpx;
   line-height: 1.25;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .stat-chip.primary .stat-value,
 .stat-chip.primary .stat-label {
-  color: #FFFFFF;
+  color: #FCFDFB;
 }
 
 .banner-swiper {
@@ -748,11 +729,11 @@ export default {
   position: relative;
   height: 360rpx;
   padding: 34rpx;
-  border: 1rpx solid rgba(255,255,255,0.82);
-  border-radius: 28rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.48);
+  border-radius: 24rpx;
   overflow: hidden;
-  background: #E2EAF0;
-  box-shadow: 0 22rpx 54rpx rgba(20, 33, 43, 0.14);
+  background: #DCE4DF;
+  box-shadow: 0 16rpx 38rpx rgba(24, 42, 44, 0.1);
 }
 
 .banner-card:active,
@@ -775,8 +756,8 @@ export default {
 
 .banner-overlay {
   background:
-    linear-gradient(180deg, rgba(6, 21, 32, 0.08), rgba(6, 21, 32, 0.64)),
-    linear-gradient(90deg, rgba(15, 44, 61, 0.8), rgba(15, 44, 61, 0.1));
+    linear-gradient(180deg, rgba(16, 28, 30, 0.08), rgba(16, 28, 30, 0.68)),
+    linear-gradient(90deg, rgba(20, 48, 50, 0.78), rgba(20, 48, 50, 0.12));
 }
 
 .banner-content {
@@ -797,13 +778,13 @@ export default {
 
 .banner-badge {
   padding: 8rpx 16rpx;
-  border: 1rpx solid rgba(255,255,255,0.36);
+  border: 1rpx solid rgba(255, 255, 255, 0.36);
   border-radius: 999rpx;
-  background: rgba(255,255,255,0.2);
+  background: rgba(255, 255, 255, 0.18);
   color: #FFFFFF;
   font-size: 21rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .banner-arrow {
@@ -811,60 +792,74 @@ export default {
   height: 34rpx;
   padding: 10rpx;
   border-radius: 999rpx;
-  background: rgba(255,255,255,0.78);
+  background: rgba(255, 255, 255, 0.84);
 }
 
 .banner-title {
   color: #FFFFFF;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 36rpx;
   line-height: 1.28;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .banner-desc {
   margin-top: 14rpx;
-  color: rgba(255,255,255,0.84);
+  color: rgba(255, 255, 255, 0.86);
   font-size: 24rpx;
   line-height: 1.45;
 }
 
 .briefing-panel {
-  gap: 30rpx;
-  margin-bottom: 58rpx;
+  gap: 28rpx;
+  margin-bottom: 52rpx;
 }
 
 .quote-card,
 .progress-card,
 .article-card {
-  border-color: rgba(255,255,255,0.88);
-  border-radius: 28rpx;
-  background: rgba(255,255,255,0.82);
-  box-shadow: 0 24rpx 60rpx rgba(31, 47, 58, 0.1);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 26rpx;
+  background: #F7F8F4;
+  box-shadow: 0 16rpx 40rpx rgba(24, 42, 44, 0.05);
 }
 
 .quote-card {
   position: relative;
-  padding: 42rpx 38rpx 40rpx;
+  padding: 40rpx 38rpx 38rpx;
   overflow: hidden;
+  background: #FCFDFB;
 }
 
 .quote-accent {
   position: absolute;
   top: 0;
   left: 0;
-  width: 10rpx;
+  width: 8rpx;
   height: 100%;
-  background: linear-gradient(180deg, #D4AA4E, #1F5F7A);
+  background: linear-gradient(180deg, #B89352, #1F5F62);
+}
+
+.quote-seal-3d {
+  position: absolute;
+  top: 24rpx;
+  right: 26rpx;
+  z-index: 2;
+  width: 92rpx;
+  height: 92rpx;
+  pointer-events: none;
 }
 
 .quote-mark {
   position: absolute;
-  top: -22rpx;
-  right: 30rpx;
-  color: rgba(212, 170, 78, 0.18);
-  font-size: 160rpx;
+  top: -12rpx;
+  right: 120rpx;
+  color: rgba(184, 147, 82, 0.12);
+  font-family: Georgia, serif;
+  font-size: 140rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .quote-head {
@@ -873,23 +868,30 @@ export default {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 22rpx;
-  margin-bottom: 26rpx;
+  gap: 18rpx;
+  min-height: 88rpx;
+  padding-right: 108rpx;
+  margin-bottom: 24rpx;
+}
+
+.quote-head-meta {
+  flex: 1;
+  min-width: 0;
 }
 
 .quote-label {
   display: block;
-  color: #1F5F7A;
+  color: #1F5F62;
   font-size: 24rpx;
   line-height: 1.35;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .quote-source {
   display: block;
-  max-width: 400rpx;
+  max-width: 340rpx;
   margin-top: 8rpx;
-  color: #7C8790;
+  color: #6B7C7E;
   font-size: 22rpx;
   line-height: 1.45;
 }
@@ -900,56 +902,57 @@ export default {
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 10rpx;
-  max-width: 260rpx;
+  gap: 8rpx;
+  max-width: 220rpx;
 }
 
 .quote-type,
 .quote-theme {
-  padding: 7rpx 15rpx;
+  padding: 6rpx 14rpx;
   border-radius: 999rpx;
-  background: rgba(31, 95, 122, 0.09);
-  color: #1F5F7A;
+  background: rgba(31, 95, 98, 0.08);
+  color: #1F5F62;
   font-size: 21rpx;
   line-height: 1.3;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .quote-theme {
-  background: rgba(212, 170, 78, 0.16);
-  color: #876112;
+  background: rgba(184, 147, 82, 0.14);
+  color: #826227;
 }
 
 .quote-text {
   position: relative;
   z-index: 1;
   display: block;
-  color: #121E29;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 38rpx;
-  line-height: 1.5;
-  font-weight: 900;
+  line-height: 1.56;
+  font-weight: 700;
 }
 
 .quote-explain {
   position: relative;
   z-index: 1;
-  margin-top: 30rpx;
-  padding-top: 26rpx;
-  border-top: 1rpx solid rgba(31,95,122,0.12);
+  margin-top: 28rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid rgba(24, 42, 44, 0.07);
 }
 
 .quote-subtitle {
   display: block;
   margin-bottom: 10rpx;
-  color: #163F54;
+  color: #1A4E50;
   font-size: 23rpx;
   line-height: 1.35;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .quote-body {
   display: block;
-  color: #52616D;
+  color: #4D5E60;
   font-size: 26rpx;
   line-height: 1.68;
 }
@@ -958,10 +961,8 @@ export default {
   display: flex;
   align-items: center;
   gap: 26rpx;
-  padding: 34rpx;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.9), rgba(244,250,250,0.76)),
-    linear-gradient(135deg, rgba(31,95,122,0.08), rgba(212,170,78,0.1));
+  padding: 32rpx;
+  background: #F7F8F4;
 }
 
 .progress-orb {
@@ -973,10 +974,11 @@ export default {
   width: 128rpx;
   height: 128rpx;
   border-radius: 999rpx;
+  background-color: #E7ECE8;
   background:
-    radial-gradient(circle at 50% 50%, rgba(255,255,255,0.92) 0, rgba(255,255,255,0.92) 44rpx, transparent 46rpx),
-    conic-gradient(#D4AA4E 0deg, #1F5F7A 240deg, rgba(31,95,122,0.12) 240deg);
-  box-shadow: 0 18rpx 42rpx rgba(31, 95, 122, 0.16);
+    radial-gradient(circle at 50% 50%, #FCFDFB 0, #FCFDFB 44rpx, transparent 46rpx),
+    conic-gradient(#B89352 0deg, #1F5F62 240deg, rgba(31, 95, 98, 0.12) 240deg);
+  box-shadow: 0 12rpx 28rpx rgba(24, 42, 44, 0.09);
 }
 
 .progress-icon {
@@ -989,10 +991,11 @@ export default {
 
 .progress-number {
   margin-top: 28rpx;
-  color: #163F54;
+  color: #164446;
   font-size: 28rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .progress-content {
@@ -1012,10 +1015,10 @@ export default {
 }
 
 .progress-title {
-  color: #14212B;
+  color: #162628;
   font-size: 29rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .progress-state-icon {
@@ -1025,26 +1028,26 @@ export default {
 }
 
 .progress-desc {
-  color: #66737B;
+  color: #5F7072;
   font-size: 24rpx;
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
 .progress-track {
   position: relative;
   width: 100%;
-  height: 14rpx;
+  height: 12rpx;
   border-radius: 999rpx;
   overflow: hidden;
-  background: rgba(31,95,122,0.1);
+  background: rgba(31, 95, 98, 0.1);
 }
 
 .progress-fill {
   height: 100%;
   min-width: 10rpx;
   border-radius: 999rpx;
-  background: linear-gradient(90deg, #D4AA4E, #1F5F7A);
-  box-shadow: 0 0 20rpx rgba(212, 170, 78, 0.42);
+  background: linear-gradient(90deg, #B89352, #1F5F62);
 }
 
 .progress-dots {
@@ -1060,21 +1063,21 @@ export default {
   width: 14rpx;
   height: 14rpx;
   border-radius: 999rpx;
-  background: rgba(31,95,122,0.18);
+  background: rgba(31, 95, 98, 0.16);
 }
 
 .progress-dot.done {
   width: 32rpx;
-  background: #1F5F7A;
+  background: #1F5F62;
 }
 
 .article-list {
-  gap: 34rpx;
+  gap: 30rpx;
 }
 
 .today-audio-slot {
   display: block;
-  margin-bottom: 52rpx;
+  margin-bottom: 48rpx;
 }
 
 .article-section-head {
@@ -1085,29 +1088,44 @@ export default {
 }
 
 .section-eyebrow {
-  color: #987221;
-  font-size: 21rpx;
+  color: #8E6D2F;
+  font-size: 22rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 600;
+  letter-spacing: 3rpx;
 }
 
 .section-heading {
-  color: #14212B;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 36rpx;
   line-height: 1.3;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .article-card {
-  padding: 0 0 34rpx;
+  padding: 0 0 32rpx;
   overflow: hidden;
+  background: #F7F8F4;
+}
+
+.article-card.is-lead {
+  border-color: rgba(31, 95, 98, 0.12) !important;
+  background: #FCFDFB !important;
+  box-shadow: 0 22rpx 52rpx rgba(24, 42, 44, 0.1) !important;
 }
 
 .article-media {
   position: relative;
-  height: 292rpx;
+  height: 276rpx;
   overflow: hidden;
-  background: #DCE5EA;
+  background: #DCE4DF;
+}
+
+.article-card.is-lead .article-media {
+  height: auto;
+  aspect-ratio: 16 / 10;
+  min-height: 380rpx;
 }
 
 .article-image,
@@ -1123,49 +1141,56 @@ export default {
 
 .article-image-overlay {
   background:
-    linear-gradient(180deg, rgba(10, 24, 34, 0.04), rgba(10, 24, 34, 0.58)),
-    linear-gradient(90deg, rgba(10, 24, 34, 0.44), rgba(10, 24, 34, 0.04));
+    linear-gradient(180deg, rgba(16, 28, 30, 0.04), rgba(16, 28, 30, 0.56)),
+    linear-gradient(90deg, rgba(16, 28, 30, 0.36), rgba(16, 28, 30, 0.04));
 }
 
 .article-rank {
   position: absolute;
   left: 28rpx;
-  bottom: 24rpx;
+  bottom: 22rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 84rpx;
-  height: 70rpx;
-  border: 1rpx solid rgba(255,255,255,0.52);
-  border-radius: 18rpx;
-  background: rgba(255,255,255,0.18);
+  width: 80rpx;
+  height: 66rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.48);
+  border-radius: 16rpx;
+  background: rgba(24, 42, 44, 0.36);
+}
+
+.article-card.is-lead .article-rank {
+  border-color: rgba(232, 206, 152, 0.58);
+  background: rgba(22, 68, 70, 0.72);
 }
 
 .article-rank text {
   color: #FFFFFF;
-  font-size: 32rpx;
+  font-size: 30rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .article-topic {
   position: absolute;
-  top: 24rpx;
-  right: 24rpx;
+  top: 22rpx;
+  right: 22rpx;
   padding: 8rpx 16rpx;
-  border: 1rpx solid rgba(255,255,255,0.46);
+  border: 1rpx solid rgba(255, 255, 255, 0.42);
   border-radius: 999rpx;
-  background: rgba(255,255,255,0.22);
+  background: rgba(24, 42, 44, 0.36);
 }
 
 .article-topic text {
   color: #FFFFFF;
   font-size: 22rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .card-head,
+.card-head-tags,
 .card-foot,
 .relation-row,
 .read-time-wrap {
@@ -1175,64 +1200,88 @@ export default {
 
 .card-head {
   justify-content: space-between;
-  gap: 24rpx;
-  padding: 34rpx 34rpx 0;
+  gap: 20rpx;
+  padding: 30rpx 34rpx 0;
+}
+
+.card-head-tags {
+  gap: 12rpx;
+  flex-wrap: wrap;
 }
 
 .tag {
-  background: rgba(31,95,122,0.1);
-  color: #1F5F7A;
+  background: rgba(31, 95, 98, 0.09);
+  color: #1F5F62;
+}
+
+.lead-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40rpx;
+  padding: 0 14rpx;
+  border-radius: 999rpx;
+  background: rgba(184, 147, 82, 0.14);
+  color: #826227;
+  font-size: 21rpx;
+  font-weight: 600;
 }
 
 .read-state,
 .read-time {
-  color: #7C8790;
+  color: #6E7E80;
   font-size: 23rpx;
   line-height: 1.35;
-  font-weight: 800;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .read-state {
   padding: 6rpx 14rpx;
   border-radius: 999rpx;
-  background: rgba(124,135,144,0.1);
+  background: rgba(24, 42, 44, 0.06);
 }
 
 .read-state.viewed {
-  color: #1F5F7A;
-  background: rgba(31,95,122,0.12);
+  color: #1F5F62;
+  background: rgba(31, 95, 98, 0.1);
 }
 
 .article-title {
   display: block;
   padding: 0 34rpx;
-  margin-top: 28rpx;
-  color: #14212B;
-  font-size: 36rpx;
-  line-height: 1.35;
-  font-weight: 900;
+  margin-top: 24rpx;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: 35rpx;
+  line-height: 1.38;
+  font-weight: 700;
+}
+
+.article-card.is-lead .article-title {
+  font-size: 42rpx;
+  line-height: 1.32;
 }
 
 .relation-row {
   gap: 18rpx;
   padding: 0 34rpx;
-  margin-top: 30rpx;
+  margin-top: 24rpx;
 }
 
 .relation-label {
   flex: 0 0 auto;
-  padding: 7rpx 14rpx;
+  padding: 6rpx 14rpx;
   border-radius: 10rpx;
-  background: rgba(212, 170, 78, 0.16);
-  color: #876112;
+  background: rgba(184, 147, 82, 0.14);
+  color: #826227;
   font-size: 22rpx;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .relation-text {
   flex: 1;
   min-width: 0;
-  color: #52616D;
+  color: #4D5E60;
   font-size: 24rpx;
   line-height: 1.5;
 }
@@ -1240,19 +1289,19 @@ export default {
 .card-foot {
   justify-content: space-between;
   gap: 22rpx;
-  padding: 28rpx 34rpx 0;
-  margin-top: 30rpx;
-  border-top: 1rpx solid rgba(31,95,122,0.1);
+  padding: 24rpx 34rpx 0;
+  margin-top: 26rpx;
+  border-top: 1rpx solid rgba(24, 42, 44, 0.07);
 }
 
 .article-update-row {
-  padding: 0 34rpx 30rpx;
+  padding: 0 34rpx;
 }
 
 .source-line {
   flex: 1;
   min-width: 0;
-  color: #7C8790;
+  color: #6E7E80;
   font-size: 23rpx;
   line-height: 1.45;
 }
@@ -1271,20 +1320,25 @@ export default {
 .today-end {
   display: flex;
   flex-direction: column;
-  gap: 28rpx;
+  gap: 26rpx;
   align-items: center;
-  margin-top: 62rpx;
+  margin-top: 60rpx;
 }
 
 .ghost-button {
-  border-color: rgba(31,95,122,0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 82rpx;
+  border-color: rgba(31, 95, 98, 0.18);
   border-radius: 999rpx;
-  background: rgba(255,255,255,0.72);
-  box-shadow: 0 16rpx 36rpx rgba(20, 33, 43, 0.08);
+  background: #FCFDFB;
+  box-shadow: 0 10rpx 26rpx rgba(24, 42, 44, 0.05);
+  line-height: 1;
 }
 
 .font-large .hero-title {
-  font-size: 60rpx;
+  font-size: 58rpx;
 }
 
 .font-large .quote-text {
@@ -1297,11 +1351,15 @@ export default {
 }
 
 .font-large .article-title {
-  font-size: 40rpx;
+  font-size: 39rpx;
+}
+
+.font-large .article-card.is-lead .article-title {
+  font-size: 46rpx;
 }
 
 .font-small .hero-title {
-  font-size: 50rpx;
+  font-size: 48rpx;
 }
 
 .font-small .quote-text {
@@ -1314,26 +1372,31 @@ export default {
 }
 
 .font-small .article-title {
-  font-size: 32rpx;
+  font-size: 31rpx;
+}
+
+.font-small .article-card.is-lead .article-title {
+  font-size: 37rpx;
 }
 
 .dark-mode.today-page {
   background:
-    radial-gradient(circle at 18% 0%, rgba(187, 141, 45, 0.18) 0, rgba(187, 141, 45, 0) 280rpx),
-    radial-gradient(circle at 88% 12%, rgba(75, 154, 187, 0.18) 0, rgba(75, 154, 187, 0) 330rpx),
-    linear-gradient(180deg, #0E1720 0%, #101820 100%) !important;
+    radial-gradient(ellipse 90% 320rpx at 50% 0%, rgba(132, 184, 196, 0.03) 0%, rgba(132, 184, 196, 0) 100%),
+    #111B20 !important;
 }
 
 .dark-mode .hero {
-  border-color: rgba(126, 184, 209, 0.12);
-  background:
-    linear-gradient(135deg, rgba(23,35,49,0.9), rgba(17,27,39,0.74)),
-    linear-gradient(135deg, rgba(126,184,209,0.12), rgba(187,141,45,0.08));
-  box-shadow: 0 28rpx 80rpx rgba(0, 0, 0, 0.28);
+  border-color: rgba(132, 184, 196, 0.1);
+  background: #162228;
+  box-shadow: 0 18rpx 44rpx rgba(10, 18, 22, 0.24);
 }
 
-.dark-mode .hero-grid {
-  opacity: 0.16;
+.dark-mode .hero-ambient-bg {
+  opacity: 0.08;
+}
+
+.dark-mode .topbar {
+  border-bottom-color: rgba(132, 184, 196, 0.1);
 }
 
 .dark-mode .brand-title,
@@ -1342,7 +1405,8 @@ export default {
 .dark-mode .quote-text,
 .dark-mode .progress-title,
 .dark-mode .article-title {
-  color: #F4F7FA !important;
+  color: #ECF2F4 !important;
+  font-weight: 500 !important;
 }
 
 .dark-mode .date-text,
@@ -1353,22 +1417,33 @@ export default {
 .dark-mode .relation-text,
 .dark-mode .source-line,
 .dark-mode .read-time {
-  color: #B6C2CC !important;
+  color: #A8B7BC !important;
+  font-weight: 300;
 }
 
 .dark-mode .brand-mark,
 .dark-mode .today-pill,
 .dark-mode .stat-chip,
-.dark-mode .quote-card,
 .dark-mode .progress-card,
-.dark-mode .article-card,
+.dark-mode .article-card {
+  border-color: rgba(132, 184, 196, 0.1) !important;
+  background: #162228 !important;
+}
+
+.dark-mode .quote-card,
+.dark-mode .article-card.is-lead {
+  border-color: rgba(132, 184, 196, 0.14) !important;
+  background: #1C2A31 !important;
+  box-shadow: 0 22rpx 52rpx rgba(10, 18, 22, 0.32) !important;
+}
+
 .dark-mode .ghost-button {
-  border-color: rgba(126,184,209,0.16) !important;
-  background: rgba(23,35,49,0.86) !important;
+  border-color: rgba(132, 184, 196, 0.14) !important;
+  background: #1C2A31 !important;
 }
 
 .dark-mode .stat-chip.primary {
-  background: linear-gradient(135deg, rgba(31,95,122,0.9), rgba(16,39,55,0.94)) !important;
+  background: linear-gradient(135deg, #215759, #153A3C) !important;
 }
 
 .dark-mode .stat-value,
@@ -1377,75 +1452,92 @@ export default {
 .dark-mode .quote-subtitle,
 .dark-mode .section-eyebrow,
 .dark-mode .quote-type {
-  color: #7EB8D1 !important;
+  color: #84B8C4 !important;
+  font-weight: 500;
 }
 
 .dark-mode .stat-label,
 .dark-mode .read-state {
-  color: #B6C2CC !important;
+  color: #A8B7BC !important;
+  font-weight: 400;
 }
 
 .dark-mode .quote-theme,
 .dark-mode .relation-label,
-.dark-mode .today-pill-text {
-  color: #D4AA4E !important;
+.dark-mode .lead-badge,
+.dark-mode .today-pill-text,
+.dark-mode .hero-kicker {
+  color: #D4B475 !important;
+  font-weight: 500;
 }
 
 .dark-mode .quote-type,
 .dark-mode .tag,
 .dark-mode .read-state.viewed {
-  background: rgba(126,184,209,0.12) !important;
-  color: #7EB8D1 !important;
+  background: rgba(132, 184, 196, 0.12) !important;
+  color: #84B8C4 !important;
 }
 
 .dark-mode .quote-theme,
-.dark-mode .relation-label {
-  background: rgba(212,170,78,0.14) !important;
+.dark-mode .relation-label,
+.dark-mode .lead-badge {
+  background: rgba(212, 180, 117, 0.14) !important;
 }
 
 .dark-mode .offline-banner {
-  background: rgba(212, 170, 78, 0.12) !important;
-  box-shadow: 0 8rpx 22rpx rgba(0, 0, 0, 0.18);
+  background: rgba(212, 180, 117, 0.12) !important;
+  box-shadow: 0 8rpx 22rpx rgba(10, 18, 22, 0.18);
 }
 
 .dark-mode .offline-text {
-  color: #D4AA4E !important;
-  font-weight: 240;
+  color: #D4B475 !important;
+  font-weight: 300;
 }
 
 .dark-mode .offline-retry {
-  color: #7EB8D1 !important;
-  font-weight: 360;
+  color: #84B8C4 !important;
+  font-weight: 500;
 }
 
 .dark-mode .quote-explain,
 .dark-mode .card-foot {
-  border-top-color: rgba(126,184,209,0.14) !important;
+  border-top-color: rgba(132, 184, 196, 0.1) !important;
 }
 
 .dark-mode .progress-track {
-  background: rgba(126,184,209,0.14) !important;
+  background: rgba(132, 184, 196, 0.14) !important;
 }
 
 .dark-mode .progress-orb {
+  background-color: #1C2A31;
   background:
-    radial-gradient(circle at 50% 50%, rgba(23,35,49,0.96) 0, rgba(23,35,49,0.96) 44rpx, transparent 46rpx),
-    conic-gradient(#D4AA4E 0deg, #7EB8D1 240deg, rgba(126,184,209,0.16) 240deg);
+    radial-gradient(circle at 50% 50%, #162228 0, #162228 44rpx, transparent 46rpx),
+    conic-gradient(#D4B475 0deg, #84B8C4 240deg, rgba(132, 184, 196, 0.16) 240deg);
+}
+
+.dark-mode .progress-icon,
+.dark-mode .progress-state-icon,
+.dark-mode .foot-arrow {
+  filter: brightness(0) invert(0.86);
 }
 
 .major-event {
+  position: relative;
+  z-index: 1;
   display: flex;
   gap: 24rpx;
   align-items: center;
-  margin: 28rpx 0 8rpx;
+  margin: 20rpx 0 4rpx;
   padding: 24rpx;
-  border-radius: 28rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 24rpx;
+  background: #FCFDFB;
 }
 .major-event-image {
   flex: 0 0 200rpx;
   width: 200rpx;
   height: 150rpx;
-  border-radius: 18rpx;
+  border-radius: 16rpx;
 }
 .major-event-body {
   flex: 1;
@@ -1474,12 +1566,13 @@ export default {
   background: #6C7880;
 }
 .major-event-title {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 32rpx;
   font-weight: 700;
   line-height: 1.4;
 }
 .major-event-summary {
-  color: #4B5A63;
+  color: #4D5E60;
   font-size: 26rpx;
   line-height: 1.65;
   display: -webkit-box;
@@ -1488,20 +1581,26 @@ export default {
   -webkit-line-clamp: 3;
 }
 .major-event-meta {
-  color: #6C7880;
+  color: #6E7E80;
   font-size: 22rpx;
   font-variant-numeric: tabular-nums;
 }
+.dark-mode .major-event {
+  border-color: rgba(132, 184, 196, 0.1);
+  background: #1C2A31;
+}
 .dark-mode .major-event-summary {
-  color: #B9C4CC;
+  color: #A8B7BC;
+  font-weight: 300;
 }
 .dark-mode .major-event-meta {
-  color: #8E9AA3;
+  color: #84969C;
 }
 .dark-mode .major-event-eyebrow {
   color: #E08A82;
 }
 .dark-mode .major-event-title {
-  font-weight: 420;
+  color: #ECF2F4;
+  font-weight: 500;
 }
 </style>

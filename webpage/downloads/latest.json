@@ -3,8 +3,8 @@
   "versionCode": 121,
   "apkUrl": "http://8.147.110.194/downloads/jianwen-1.1.11.apk",
   "notes": "锁屏/后台播放改为原生前台服务，支持断点续播；建议所有安卓用户更新。",
-  "wgtUrl": "http://8.147.110.194/downloads/jianwen-1.2.0.wgt",
-  "wgtVersionCode": 126,
+  "wgtUrl": "http://8.147.110.194/downloads/jianwen-1.3.0.wgt",
+  "wgtVersionCode": 128,
   "wgtBaseVersionCode": 121,
-  "wgtNotes": "见闻 1.2.0：新增 3D 经典书架与 10 部实体封面文献，修复多处按钮错位、暗色模式对比度、朗读定时器、问答引用回填、连续阅读天数与跨端收藏同步。"
+  "wgtNotes": "见闻 1.3.0：青墨刊印视觉系统全面升级，新增 Blender 3D 资产与统一画风主题插画，修复暗色对比度、书架展台、问问输入与旧版 WebView 兼容等多项体验问题。"
 }

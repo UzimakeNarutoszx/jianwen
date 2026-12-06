@@ -516,4 +516,10 @@ export default {
   background: linear-gradient(135deg, #1F5F7A, #143E52);
   color: #FFFFFF;
 }
+
+.dark-mode .folder-image,
+.dark-mode .star-icon,
+.dark-mode .empty-image {
+  filter: brightness(0) invert(0.86);
+}
 </style>

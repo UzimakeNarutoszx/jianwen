@@ -46,14 +46,14 @@ test('App 端给 .page 盖一层固定白条，正文不再压到状态栏', () 
   assert.match(rule, /left:\s*0/, '白条横向铺满')
   assert.match(rule, /right:\s*0/, '白条横向铺满')
   assert.match(rule, /height:\s*var\(--status-bar-height\)/, '白条高度等于状态栏高度')
-  assert.match(rule, /background:\s*#fff(?:fff)?\b/i, '白条是白底')
+  assert.match(rule, /background:\s*#F2F3EE\b/i, '白条与页面顶部纸面底色一致')
   assert.match(rule, /pointer-events:\s*none/, '白条不能挡住页面点击')
   assert.match(rule, /z-index:\s*\d+/, '白条要压在正文上面')
 })
 
 test('深色模式白条换深底，夜里不留一条白边', () => {
   const rule = ruleOf(appPlusBlock(), '.page.dark-mode::before')
-  assert.match(rule, /background:\s*#0E1720/i, '深色模式用页面顶部的深色，保持一致')
+  assert.match(rule, /background:\s*#111B20\b/i, '深色模式用页面顶部的深色，保持一致')
 })
 
 test('白条只在 App 端生效，H5 不加', () => {

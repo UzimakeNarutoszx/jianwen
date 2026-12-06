@@ -12,7 +12,7 @@ function playIntro() {
 document.getElementById('intro-replay')?.addEventListener('click', playIntro)
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') location.href = `index.html?v=${encodeURIComponent(window.jianwenSite?.SITE_VERSION || '20261205-4')}`
+  if (event.key === 'Escape') location.href = `index.html?v=${encodeURIComponent(window.jianwenSite?.SITE_VERSION || '20261206-3')}`
 })
 
 if (!reducedMotion && window.tsParticles) {

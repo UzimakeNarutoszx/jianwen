@@ -26,7 +26,7 @@ const jianwenPages = [
 
 const AUTH_TOKEN_KEY = 'jianwen_auth_token'
 const AUTH_USER_KEY = 'jianwen_auth_user'
-const SITE_VERSION = '20261205-4'
+const SITE_VERSION = '20261206-3'
 const BUILD_VERSION_KEY = 'jianwen_web_build_version'
 if (typeof window !== 'undefined') {
   window.jianwenSite = Object.assign(window.jianwenSite || {}, { SITE_VERSION, versionedPage })
@@ -118,7 +118,7 @@ function renderShell() {
     const ajinNav = ajinPages.map(page => { const pagePath = page.href.split('#')[0]; return `<a href="${versionedPage(`${root}${page.href}`)}" ${!inJianwen && current === pagePath ? 'aria-current="page"' : ''}>${page.label}</a>` }).join('')
     const jianwenNav = jianwenPages.map(page => `<a href="${versionedPage(`${root}${page.href}`)}" ${inJianwen && isJianwenCurrent(page.key, current) ? 'aria-current="page"' : ''}>${page.label}</a>`).join('')
     const accountCurrent = inJianwen && isJianwenCurrent('account', current) ? ' aria-current="page"' : ''
-    header.innerHTML = `<div class="header-top"><a class="brand" href="${versionedPage(`${root}index.html`)}"><span class="brand-mark"><img src="${root}assets/agents-96.png?v=agents-1" alt=""></span><span>见闻 <small>JIANWEN</small></span></a><span class="header-caption">保持好奇，也保持思考。</span><a class="nav-account" href="${accountHref}"${accountCurrent}>${token ? '我的见闻' : '登录 / 注册'} <span aria-hidden="true">↗</span></a></div><nav class="site-nav" aria-label="全站导航"><div class="nav-group">${portalNav}</div><div class="nav-group">${jianwenNav}</div><div class="nav-group">${ajinNav}</div></nav>`
+    header.innerHTML = `<div class="header-top"><a class="brand" href="${versionedPage(`${root}index.html`)}"><span class="brand-mark"><img src="${root}assets/agents-96.png?v=agents-1" alt=""></span><span>见闻</span></a><span class="header-caption">保持好奇，也保持思考。</span><a class="nav-account" href="${accountHref}"${accountCurrent}>${token ? '我的见闻' : '登录 / 注册'}</a></div><nav class="site-nav" aria-label="全站导航"><div class="nav-group">${portalNav}</div><div class="nav-group">${jianwenNav}</div><div class="nav-group">${ajinNav}</div></nav>`
     const main = document.querySelector('main')
     if (main && !document.querySelector('.skip-link')) {
       main.id ||= 'main-content'
@@ -163,14 +163,47 @@ window.addEventListener('jianwen-session-change', renderShell)
 window.addEventListener('pageshow', guardStaleWindow)
 stripHeadingPeriods(document)
 if (location.pathname.endsWith('/avatar.html')) {
+  const basePrefix = location.pathname.includes('/jianwen/') ? '../' : ''
   const apiScript = document.createElement('script')
-  apiScript.src = `/js/api-browser.js?v=${SITE_VERSION}`
+  apiScript.src = `${basePrefix}js/api-browser.js?v=${SITE_VERSION}`
   apiScript.onload = () => {
     const chatScript = document.createElement('script')
-    chatScript.src = `/js/ajin-chat.js?v=${SITE_VERSION}`
+    chatScript.src = `${basePrefix}js/ajin-chat.js?v=${SITE_VERSION}`
     document.body.appendChild(chatScript)
   }
   document.body.appendChild(apiScript)
 }
 const titleObserver = new MutationObserver(() => stripHeadingPeriods(document))
 titleObserver.observe(document.documentElement, { childList: true, subtree: true })
+
+;(function mountPressLoops() {
+  if (typeof window === 'undefined' || typeof matchMedia !== 'function') return
+  const hosts = document.querySelectorAll('[data-press-loop]')
+  if (!hosts.length) return
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const desktop = matchMedia('(min-width: 768px)')
+  const saveData = Boolean(navigator.connection && navigator.connection.saveData)
+  if (reduced.matches || !desktop.matches || saveData) return
+  hosts.forEach(host => {
+    const src = host.dataset.pressLoop
+    if (!src || host.querySelector('video.press-loop-video')) return
+    const video = document.createElement('video')
+    video.className = 'press-loop-video'
+    video.muted = true
+    video.defaultMuted = true
+    video.loop = true
+    video.playsInline = true
+    video.autoplay = true
+    video.preload = 'metadata'
+    video.setAttribute('aria-hidden', 'true')
+    video.setAttribute('tabindex', '-1')
+    video.setAttribute('playsinline', '')
+    video.src = src
+    video.addEventListener('canplay', () => {
+      video.classList.add('is-ready')
+      video.play().catch(() => {})
+    }, { once: true })
+    video.addEventListener('error', () => video.remove(), { once: true })
+    host.appendChild(video)
+  })
+})()

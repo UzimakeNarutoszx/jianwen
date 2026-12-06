@@ -359,7 +359,7 @@ export default {
   margin-bottom: 38rpx;
   background:
     linear-gradient(135deg, rgba(255,255,255,0.9), rgba(244,250,250,0.76)),
-    linear-gradient(135deg, rgba(31,95,122,0.08), rgba(212,170,78,0.1)) !important;
+    linear-gradient(135deg, rgba(31,95,122,0.08), rgba(212,170,78,0.1));
 }
 
 .block-title,
@@ -593,11 +593,16 @@ export default {
 .article-nav-button,
 .article-favorite-button,
 .question-chip,
-.send-button,
 .summary-index,
 .module-icon,
 .ask-mark {
   display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.send-button {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
@@ -878,16 +883,23 @@ export default {
 }
 
 .send-button {
-  flex: 0 0 132rpx;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 132rpx;
   flex-direction: row;
   flex-wrap: nowrap;
   gap: 6rpx;
   width: 132rpx;
   min-height: 56rpx;
+  padding: 0 16rpx;
   border-radius: 14rpx;
+  line-height: 1;
   white-space: nowrap;
+}
+
+.send-button::after {
+  border: 0;
 }
 
 .send-icon {
@@ -1019,6 +1031,11 @@ export default {
 .dark-mode .source-level.muted {
   background: rgba(187,141,45,0.14);
   color: #D4AA4E;
+}
+
+.dark-mode .ask-card {
+  border-color: rgba(132, 184, 196, 0.14);
+  background: #1C2A31;
 }
 
 .dark-mode .ask-input {

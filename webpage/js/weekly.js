@@ -117,7 +117,7 @@
       $('previous-week').disabled = selected <= '2000-01-03'
       download.disabled = false
       status.textContent = data.summary.active_days ? '你的个人记录已更新，可下载完整长图。' : '这一周还没有使用记录，开始阅读或提问后会在这里显示。'
-      const version = window.jianwenSite?.SITE_VERSION || '20261205-4'
+      const version = window.jianwenSite?.SITE_VERSION || '20261206-3'
       history.replaceState(null, '', `${location.pathname}?week_start=${selected}&v=${encodeURIComponent(version)}${location.hash}`)
     } catch (error) {
       if (request !== generation || expected !== window.getToken()) return

@@ -2,14 +2,15 @@
   <view :class="['page with-tabbar profile-page', settingValues.darkMode ? 'dark-mode' : '', `font-${settingValues.fontSize}`]">
     <view class="topbar profile-topbar">
       <view>
+        <text class="topbar-eyebrow">个人书签</text>
         <text class="page-title">我的</text>
         <text class="subtle">个人资产、兴趣主题和阅读偏好</text>
       </view>
+      <image class="profile-bookmark-3d" src="/static/3d/profile-bookmark.webp" mode="aspectFit" />
     </view>
 
     <view class="identity-card card">
-      <view class="identity-glow gold"></view>
-      <view class="identity-glow blue"></view>
+      <image class="identity-card-ambient" src="/static/illustrations/app-profile-bg.webp" mode="aspectFill" />
       <view class="identity-main">
         <view class="avatar-shell" @click="chooseAvatar">
           <image class="avatar-image" :src="avatarImage" mode="aspectFill" />
@@ -399,9 +400,8 @@ export default {
 .profile-page {
   overflow: hidden;
   background:
-    radial-gradient(circle at 16% 0%, rgba(214, 184, 112, 0.3) 0, rgba(214, 184, 112, 0) 280rpx),
-    radial-gradient(circle at 88% 8%, rgba(31, 95, 122, 0.2) 0, rgba(31, 95, 122, 0) 330rpx),
-    linear-gradient(180deg, #F8F5EC 0%, #EDF5F7 470rpx, #F5F7F4 100%);
+    radial-gradient(ellipse 90% 340rpx at 50% 0%, rgba(198, 166, 110, 0.03) 0%, rgba(198, 166, 110, 0) 100%),
+    #F2F3EE;
 }
 
 .topbar > view,
@@ -421,7 +421,23 @@ export default {
 }
 
 .topbar > view {
-  gap: 12rpx;
+  flex: 1;
+  min-width: 0;
+  gap: 10rpx;
+}
+
+.topbar-eyebrow {
+  color: #8E6D2F;
+  font-size: 22rpx;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: 3rpx;
+}
+
+.profile-bookmark-3d {
+  flex: 0 0 auto;
+  width: 100rpx;
+  height: 100rpx;
 }
 
 .topbar-status,
@@ -449,12 +465,12 @@ export default {
   gap: 10rpx;
   min-height: 52rpx;
   padding: 0 18rpx;
-  border: 1rpx solid rgba(212, 170, 78, 0.34);
+  border: 1rpx solid rgba(184, 147, 82, 0.28);
   border-radius: 999rpx;
-  background: rgba(255,255,255,0.66);
-  color: #7C5C18;
+  background: #FCFDFB;
+  color: #826227;
   font-size: 22rpx;
-  font-weight: 900;
+  font-weight: 600;
   word-break: keep-all;
   overflow-wrap: normal;
   white-space: nowrap;
@@ -462,44 +478,32 @@ export default {
 
 .status-dot,
 .sync-dot {
-  flex: 0 0 12rpx;
-  width: 12rpx;
-  height: 12rpx;
+  flex: 0 0 10rpx;
+  width: 10rpx;
+  height: 10rpx;
   border-radius: 999rpx;
-  background: #D4AA4E;
-  box-shadow: 0 0 18rpx rgba(212, 170, 78, 0.66);
+  background: #B89352;
 }
 
 .identity-card {
   position: relative;
-  gap: 34rpx;
+  gap: 32rpx;
   padding: 34rpx;
   overflow: hidden;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.88), rgba(255,255,255,0.58)),
-    linear-gradient(135deg, rgba(31,95,122,0.08), rgba(212,170,78,0.12));
+  background: #F7F8F4;
 }
 
-.identity-glow {
+.identity-card-ambient {
   position: absolute;
-  border-radius: 999rpx;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.28;
   pointer-events: none;
-}
-
-.identity-glow.gold {
-  top: -92rpx;
-  right: -82rpx;
-  width: 250rpx;
-  height: 250rpx;
-  background: rgba(212, 170, 78, 0.2);
-}
-
-.identity-glow.blue {
-  left: -86rpx;
-  bottom: 22rpx;
-  width: 200rpx;
-  height: 200rpx;
-  background: rgba(31, 95, 122, 0.12);
 }
 
 .identity-main {
@@ -519,26 +523,27 @@ export default {
   flex: 0 0 116rpx;
   width: 116rpx;
   height: 116rpx;
-  border: 1rpx solid rgba(255,255,255,0.86);
-  border-radius: 30rpx;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.9), rgba(230,240,244,0.78)),
-    linear-gradient(135deg, rgba(212,170,78,0.16), transparent);
-  box-shadow: 0 18rpx 42rpx rgba(31, 95, 122, 0.14);
+  border: 1rpx solid rgba(24, 42, 44, 0.08);
+  border-radius: 28rpx;
+  background: #FCFDFB;
+  box-shadow: 0 10rpx 26rpx rgba(24, 42, 44, 0.06);
   overflow: hidden;
 }
 
 .avatar-image {
   width: 98rpx;
   height: 98rpx;
-  border-radius: 24rpx;
+  border-radius: 22rpx;
 }
 
 .avatar-ring {
   position: absolute;
-  inset: 8rpx;
-  border: 2rpx solid rgba(212, 170, 78, 0.38);
-  border-radius: 24rpx;
+  top: 8rpx;
+  right: 8rpx;
+  bottom: 8rpx;
+  left: 8rpx;
+  border: 2rpx solid rgba(184, 147, 82, 0.34);
+  border-radius: 22rpx;
   pointer-events: none;
 }
 
@@ -560,10 +565,11 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #14212B;
+  color: #162628;
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   font-size: 36rpx;
   line-height: 1.2;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .account-badge {
@@ -575,13 +581,13 @@ export default {
   height: 38rpx;
   min-height: 38rpx;
   padding: 0 14rpx;
-  border: 1rpx solid rgba(31,95,122,0.16);
+  border: 1rpx solid rgba(31, 95, 98, 0.14);
   border-radius: 999rpx;
-  background: rgba(31,95,122,0.09);
-  color: #1F5F7A;
+  background: rgba(31, 95, 98, 0.08);
+  color: #1F5F62;
   font-size: 21rpx;
-  line-height: 38rpx;
-  font-weight: 900;
+  line-height: 1;
+  font-weight: 600;
   word-break: keep-all;
   overflow-wrap: normal;
   white-space: nowrap;
@@ -596,7 +602,7 @@ export default {
 }
 
 .account-desc {
-  color: #5C6873;
+  color: #526466;
   font-size: 24rpx;
   line-height: 1.55;
 }
@@ -606,10 +612,10 @@ export default {
   gap: 10rpx;
   min-width: 0;
   max-width: 100%;
-  color: #7C8790;
+  color: #6E7E80;
   font-size: 22rpx;
   line-height: 1.35;
-  font-weight: 800;
+  font-weight: 500;
   word-break: keep-all;
   overflow-wrap: normal;
   white-space: normal;
@@ -625,7 +631,7 @@ export default {
 }
 
 .login-button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
@@ -633,13 +639,14 @@ export default {
   justify-self: start;
   min-width: 112rpx;
   min-height: 66rpx;
-  padding: 0 22rpx;
+  padding: 0 24rpx;
   border-radius: 999rpx;
-  background: linear-gradient(135deg, #1F5F7A, #143E52);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, #246467, #164446);
+  color: #FCFDFB;
   font-size: 26rpx;
-  font-weight: 900;
-  box-shadow: 0 16rpx 34rpx rgba(31, 95, 122, 0.22);
+  line-height: 1;
+  font-weight: 600;
+  box-shadow: 0 12rpx 28rpx rgba(22, 68, 70, 0.18);
 }
 
 .identity-stats {
@@ -655,24 +662,25 @@ export default {
   flex-direction: column;
   gap: 8rpx;
   padding: 22rpx 18rpx;
-  border: 1rpx solid rgba(255,255,255,0.74);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
   border-radius: 20rpx;
-  background: rgba(255,255,255,0.58);
-  box-shadow: 0 14rpx 34rpx rgba(20, 33, 43, 0.06);
+  background: #FCFDFB;
+  box-shadow: 0 8rpx 20rpx rgba(24, 42, 44, 0.04);
 }
 
 .stat-value {
-  color: #143E52;
+  color: #164446;
   font-size: 30rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-label {
-  color: #7C8790;
+  color: #6E7E80;
   font-size: 21rpx;
   line-height: 1.25;
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .edit-card {
@@ -680,10 +688,8 @@ export default {
   gap: 28rpx;
   margin-top: 30rpx;
   padding: 36rpx;
-  border-color: rgba(255,255,255,0.92);
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.9), rgba(247,250,252,0.72)),
-    linear-gradient(135deg, rgba(31,95,122,0.06), rgba(212,170,78,0.08));
+  border-color: rgba(24, 42, 44, 0.06);
+  background: #FCFDFB;
 }
 
 .field-group {
@@ -691,19 +697,19 @@ export default {
 }
 
 .field-label {
-  color: #14212B;
+  color: #162628;
   font-size: 25rpx;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .field-input,
 .field-textarea {
   width: 100%;
   padding: 0 22rpx;
-  border: 1rpx solid rgba(31,95,122,0.14);
+  border: 1rpx solid rgba(24, 42, 44, 0.08);
   border-radius: 18rpx;
-  background: rgba(247,250,252,0.84);
-  color: #14212B;
+  background: #FFFFFF;
+  color: #162628;
   font-size: 27rpx;
 }
 
@@ -728,23 +734,23 @@ export default {
   min-height: 64rpx;
   border-radius: 999rpx;
   font-size: 25rpx;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .text-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1rpx solid rgba(31,95,122,0.16);
-  background: rgba(230,240,244,0.82);
-  color: #1F5F7A;
+  border: 1rpx solid rgba(31, 95, 98, 0.16);
+  background: rgba(31, 95, 98, 0.08);
+  color: #1F5F62;
   line-height: 1;
 }
 
 .section-head {
   justify-content: space-between;
   gap: 24rpx;
-  margin: 70rpx 0 30rpx;
+  margin: 64rpx 0 28rpx;
 }
 
 .inline-title {
@@ -753,15 +759,16 @@ export default {
 
 .section-note {
   flex: 0 0 auto;
-  color: #8A949E;
+  color: #708082;
   font-size: 23rpx;
   line-height: 1.35;
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .function-row {
-  gap: 22rpx;
+  gap: 20rpx;
 }
 
 .function-item {
@@ -770,51 +777,37 @@ export default {
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: 22rpx;
-  min-height: 208rpx;
-  padding: 28rpx 22rpx;
-  border: 1rpx solid rgba(255,255,255,0.88);
-  border-radius: 28rpx;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.84), rgba(255,255,255,0.58)),
-    linear-gradient(135deg, rgba(31,95,122,0.08), rgba(212,170,78,0.1));
-  box-shadow: 0 20rpx 48rpx rgba(31, 47, 58, 0.09);
+  gap: 20rpx;
+  min-height: 200rpx;
+  padding: 26rpx 22rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 26rpx;
+  background: #F7F8F4;
+  box-shadow: 0 14rpx 36rpx rgba(24, 42, 44, 0.05);
   overflow: hidden;
-}
-
-.function-item::after {
-  content: '';
-  position: absolute;
-  top: -34rpx;
-  right: -34rpx;
-  width: 102rpx;
-  height: 102rpx;
-  border-radius: 999rpx;
-  background: rgba(212, 170, 78, 0.13);
 }
 
 .function-icon-wrap {
   justify-content: center;
-  width: 96rpx;
-  height: 96rpx;
-  border: 1rpx solid rgba(31,95,122,0.1);
-  border-radius: 24rpx;
-  background: rgba(230,240,244,0.86);
-  box-shadow: inset 0 0 0 1rpx rgba(255,255,255,0.62);
+  width: 92rpx;
+  height: 92rpx;
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 22rpx;
+  background: #FCFDFB;
 }
 
 .function-icon {
-  width: 56rpx;
-  height: 56rpx;
+  width: 54rpx;
+  height: 54rpx;
 }
 
 .function-label {
   position: relative;
   z-index: 1;
-  color: #14212B;
+  color: #162628;
   font-size: 26rpx;
   line-height: 1.25;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .function-arrow {
@@ -830,53 +823,51 @@ export default {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 18rpx 16rpx;
-  min-height: 212rpx;
-  padding: 34rpx;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.86), rgba(255,255,255,0.58)),
-    radial-gradient(circle at 88% 18%, rgba(212,170,78,0.16), transparent 220rpx),
-    radial-gradient(circle at 10% 90%, rgba(31,95,122,0.1), transparent 220rpx);
+  gap: 16rpx 14rpx;
+  min-height: 204rpx;
+  padding: 32rpx;
+  background: #F7F8F4;
 }
 
 .topic-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
   min-width: 126rpx;
-  height: 72rpx;
-  min-height: 72rpx;
+  height: 70rpx;
+  min-height: 70rpx;
   padding: 0 24rpx;
-  border: 1rpx solid rgba(31,95,122,0.1);
+  border: 1rpx solid rgba(24, 42, 44, 0.07);
   border-radius: 999rpx;
-  background: rgba(247,250,252,0.78);
-  color: #52616D;
+  background: #FCFDFB;
+  color: #4D5E60;
   font-size: 25rpx;
-  line-height: 72rpx;
-  font-weight: 900;
-  box-shadow: 0 10rpx 24rpx rgba(20, 33, 43, 0.05);
+  line-height: 1;
+  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx rgba(24, 42, 44, 0.04);
   white-space: nowrap;
 }
 
 .topic-pill.tone-1,
 .topic-pill.tone-4 {
-  font-size: 27rpx;
+  font-size: 26rpx;
 }
 
 .topic-pill.tone-2 {
-  min-width: 150rpx;
+  min-width: 148rpx;
 }
 
 .topic-pill.tone-3 {
-  border-color: rgba(212,170,78,0.22);
-  background: rgba(250,246,235,0.82);
+  border-color: rgba(184, 147, 82, 0.22);
+  background: #FAF8F2;
 }
 
 .topic-pill.selected {
-  border-color: rgba(212,170,78,0.72);
-  background:
-    linear-gradient(135deg, #1F5F7A, #143E52),
-    linear-gradient(135deg, rgba(212,170,78,0.18), transparent);
-  color: #FFFFFF;
-  box-shadow: 0 16rpx 32rpx rgba(31, 95, 122, 0.2);
+  border-color: rgba(22, 68, 70, 0.25);
+  background: linear-gradient(135deg, #246467, #164446);
+  color: #FCFDFB;
+  box-shadow: 0 10rpx 24rpx rgba(22, 68, 70, 0.18);
   transform: none;
 }
 
@@ -885,7 +876,7 @@ export default {
 }
 
 .settings-stack {
-  gap: 28rpx;
+  gap: 26rpx;
 }
 
 .menu-card {
@@ -895,19 +886,19 @@ export default {
 
 .group-head {
   gap: 8rpx;
-  padding-bottom: 22rpx;
-  border-bottom: 1rpx solid rgba(31,95,122,0.1);
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid rgba(24, 42, 44, 0.07);
 }
 
 .group-title {
-  color: #1F5F7A;
+  color: #1F5F62;
   font-size: 25rpx;
   line-height: 1.35;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .group-desc {
-  color: #8A949E;
+  color: #708082;
   font-size: 22rpx;
   line-height: 1.35;
 }
@@ -915,8 +906,8 @@ export default {
 .menu-item {
   justify-content: space-between;
   gap: 24rpx;
-  min-height: 104rpx;
-  border-bottom: 1rpx solid rgba(31,95,122,0.1);
+  min-height: 102rpx;
+  border-bottom: 1rpx solid rgba(24, 42, 44, 0.07);
 }
 
 .menu-item:last-child {
@@ -931,13 +922,13 @@ export default {
 }
 
 .menu-label {
-  color: #14212B;
+  color: #162628;
   font-size: 28rpx;
 }
 
 .menu-desc,
 .setting-value {
-  color: #8A949E;
+  color: #708082;
   font-size: 24rpx;
 }
 
@@ -964,7 +955,7 @@ export default {
 
 .font-large .topic-pill {
   min-height: 72rpx;
-  line-height: 72rpx;
+  line-height: 1;
 }
 
 .font-small .account-title {
@@ -980,23 +971,33 @@ export default {
 
 .dark-mode.profile-page {
   background:
-    radial-gradient(circle at 16% 0%, rgba(187, 141, 45, 0.18) 0, rgba(187, 141, 45, 0) 280rpx),
-    radial-gradient(circle at 88% 8%, rgba(75, 154, 187, 0.16) 0, rgba(75, 154, 187, 0) 330rpx),
-    linear-gradient(180deg, #0E1720 0%, #101820 100%) !important;
+    radial-gradient(ellipse 90% 320rpx at 50% 0%, rgba(132, 184, 196, 0.03) 0%, rgba(132, 184, 196, 0) 100%),
+    #111B20 !important;
+}
+
+.dark-mode .topbar-eyebrow {
+  color: #D4B475;
 }
 
 .dark-mode .topbar-status,
 .dark-mode .identity-card,
-.dark-mode .edit-card,
 .dark-mode .function-item,
 .dark-mode .topic-cloud,
-.dark-mode .menu-card,
+.dark-mode .menu-card {
+  border-color: rgba(132, 184, 196, 0.1) !important;
+  background: #162228 !important;
+  box-shadow: 0 16rpx 40rpx rgba(10, 18, 22, 0.24) !important;
+}
+
+.dark-mode .identity-card-ambient {
+  opacity: 0.07;
+}
+
+.dark-mode .edit-card,
 .dark-mode .identity-stat {
-  border-color: rgba(126,184,209,0.16) !important;
-  background:
-    linear-gradient(135deg, rgba(23,35,49,0.9), rgba(17,27,39,0.76)),
-    linear-gradient(135deg, rgba(126,184,209,0.1), rgba(187,141,45,0.08)) !important;
-  box-shadow: 0 24rpx 62rpx rgba(0, 0, 0, 0.24) !important;
+  border-color: rgba(132, 184, 196, 0.12) !important;
+  background: #1C2A31 !important;
+  box-shadow: 0 12rpx 28rpx rgba(10, 18, 22, 0.22) !important;
 }
 
 .dark-mode .avatar-shell,
@@ -1004,8 +1005,8 @@ export default {
 .dark-mode .field-input,
 .dark-mode .field-textarea,
 .dark-mode .text-button {
-  border-color: rgba(126,184,209,0.16) !important;
-  background: rgba(32,56,74,0.72) !important;
+  border-color: rgba(132, 184, 196, 0.14) !important;
+  background: #22333B !important;
 }
 
 .dark-mode .text-button {
@@ -1014,15 +1015,15 @@ export default {
 
 .dark-mode .account-badge,
 .dark-mode .topic-pill {
-  border-color: rgba(126,184,209,0.2) !important;
-  background: rgba(32,56,74,0.82) !important;
-  color: #7EB8D1 !important;
+  border-color: rgba(132, 184, 196, 0.16) !important;
+  background: #1C2A31 !important;
+  color: #84B8C4 !important;
 }
 
 .dark-mode .topic-pill.selected {
-  border-color: rgba(212,170,78,0.64) !important;
-  background: linear-gradient(135deg, rgba(31,95,122,0.9), rgba(16,39,55,0.94)) !important;
-  color: #FFFFFF !important;
+  border-color: rgba(212, 180, 117, 0.48) !important;
+  background: linear-gradient(135deg, #215759, #153A3C) !important;
+  color: #ECF2F4 !important;
 }
 
 .dark-mode .account-title,
@@ -1030,7 +1031,8 @@ export default {
 .dark-mode .field-label,
 .dark-mode .function-label,
 .dark-mode .menu-label {
-  color: #F4F7FA !important;
+  color: #ECF2F4 !important;
+  font-weight: 500;
 }
 
 .dark-mode .account-desc,
@@ -1039,22 +1041,34 @@ export default {
 .dark-mode .section-note,
 .dark-mode .menu-desc,
 .dark-mode .setting-value,
-.dark-mode .group-desc,
+.dark-mode .group-desc {
+  color: #A8B7BC !important;
+  font-weight: 300;
+}
+
 .dark-mode .field-input,
 .dark-mode .field-textarea {
-  color: #B6C2CC !important;
+  color: #ECF2F4 !important;
+  font-weight: 400;
+}
+
+.dark-mode .function-icon,
+.dark-mode .function-arrow,
+.dark-mode .menu-arrow {
+  filter: brightness(0) invert(0.86);
 }
 
 .dark-mode .group-title {
-  color: #7EB8D1 !important;
+  color: #84B8C4 !important;
+  font-weight: 500;
 }
 
 .dark-mode .topbar-status {
-  color: #D4AA4E !important;
+  color: #D4B475 !important;
 }
 
 .dark-mode .group-head,
 .dark-mode .menu-item {
-  border-bottom-color: rgba(126,184,209,0.14) !important;
+  border-bottom-color: rgba(132, 184, 196, 0.1) !important;
 }
 </style>

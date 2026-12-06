@@ -86,7 +86,7 @@ export default {
 .head-kicker, .entry-date, .group-title { color: #1f5f7a; font-weight: 700; }
 .head-kicker, .entry-date { font-size: 24rpx; }
 .filters { display: flex; flex-wrap: wrap; gap: 14rpx; margin-bottom: 24rpx; }
-.filter { margin: 0; padding: 0 24rpx; border: 1rpx solid rgba(31,95,122,.2); border-radius: 40rpx; background: transparent; color: #1f5f7a; font-size: 26rpx; line-height: 2.5; }
+.filter { display: inline-flex; align-items: center; justify-content: center; min-height: 64rpx; margin: 0; padding: 0 26rpx; border: 1rpx solid rgba(31,95,122,.2); border-radius: 40rpx; background: transparent; color: #1f5f7a; font-size: 26rpx; line-height: 1; }
 .filter::after, .retry-button::after { border: 0; }
 .filter.selected { background: #1f5f7a; color: #fff; }
 .count { display: block; margin-bottom: 26rpx; color: #687984; font-size: 24rpx; }
@@ -98,7 +98,7 @@ export default {
 .bullet { flex-shrink: 0; }
 .item-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .state { display: flex; flex-direction: column; align-items: center; gap: 28rpx; padding: 48rpx 0; color: #687984; font-size: 28rpx; text-align: center; }
-.retry-button { color: #fff; background: #1f5f7a; border-radius: 40rpx; font-size: 28rpx; }
+.retry-button { display: inline-flex; align-items: center; justify-content: center; min-height: 76rpx; padding: 0 36rpx; color: #fff; background: #1f5f7a; border-radius: 40rpx; font-size: 28rpx; line-height: 1; }
 .font-small .item { font-size: 26rpx; }
 .font-large .item { font-size: 34rpx; }
 .font-large .entry-title { font-size: 38rpx; }

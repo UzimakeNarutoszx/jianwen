@@ -438,8 +438,13 @@ export default {
   --msg-avatar-text: #9fd0e2;
   --msg-thinking-bg: rgba(126, 184, 209, 0.12);
   --msg-source-head: #7eb8d1;
-  --msg-weight: 240;
-  --msg-strong-weight: 360;
+  --msg-weight: 300;
+  --msg-strong-weight: 400;
+}
+
+.message.is-dark .message-avatar-icon,
+.message.is-dark .source-icon {
+  filter: brightness(0) invert(0.86);
 }
 
 .message.is-dark .message-bubble {

@@ -582,4 +582,9 @@ export default {
   background: #1F5F7A;
   color: #FFFFFF;
 }
+
+.dark-mode .channel-icon,
+.dark-mode .foot-arrow {
+  filter: brightness(0) invert(0.86);
+}
 </style>

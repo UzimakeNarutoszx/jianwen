@@ -8,7 +8,7 @@
 
     <view class="auth-head">
       <view class="brand-card">
-        <image class="brand-logo" src="/static/brand-icon.png" mode="aspectFit" />
+        <image class="brand-logo" src="/static/3d/auth-emblem.webp" mode="aspectFit" />
       </view>
       <view class="head-copy">
         <text class="trust-badge">安全同步</text>
@@ -361,36 +361,22 @@ export default {
 
 .brand-card {
   position: relative;
-  flex: 0 0 152rpx;
-  width: 152rpx;
-  height: 152rpx;
+  flex: 0 0 144rpx;
+  width: 144rpx;
+  height: 144rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1rpx solid rgba(255,255,255,0.92);
-  border-radius: 36rpx;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.58)),
-    linear-gradient(135deg, rgba(212,170,78,0.22), rgba(31,95,122,0.1));
-  box-shadow: 0 26rpx 70rpx rgba(31, 47, 58, 0.13);
-}
-
-.brand-card::after {
-  content: '';
-  position: absolute;
-  right: 18rpx;
-  bottom: 18rpx;
-  width: 18rpx;
-  height: 18rpx;
-  border-radius: 999rpx;
-  background: #D4AA4E;
-  box-shadow: 0 0 0 8rpx rgba(212,170,78,0.18);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
+  border-radius: 32rpx;
+  background: #FCFDFB;
+  box-shadow: 0 14rpx 34rpx rgba(24, 42, 44, 0.06);
 }
 
 .brand-logo {
-  width: 106rpx;
-  height: 106rpx;
-  border-radius: 26rpx;
+  width: 108rpx;
+  height: 108rpx;
+  border-radius: 24rpx;
 }
 
 .head-copy {
@@ -398,20 +384,20 @@ export default {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 14rpx;
+  gap: 12rpx;
 }
 
 .trust-badge {
   align-self: flex-start;
   min-height: 40rpx;
   padding: 0 18rpx;
-  border: 1rpx solid rgba(212,170,78,0.34);
+  border: 1rpx solid rgba(184, 147, 82, 0.28);
   border-radius: 999rpx;
-  background: rgba(255,255,255,0.52);
-  color: #8A651F;
+  background: #FCFDFB;
+  color: #826227;
   font-size: 22rpx;
   line-height: 40rpx;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .mode-switch {
@@ -421,41 +407,40 @@ export default {
   width: 100%;
   margin-bottom: 26rpx;
   padding: 10rpx;
-  border: 1rpx solid rgba(255,255,255,0.82);
+  border: 1rpx solid rgba(24, 42, 44, 0.06);
   border-radius: 24rpx;
-  background: rgba(255,255,255,0.68);
-  box-shadow: 0 20rpx 48rpx rgba(31, 47, 58, 0.08);
+  background: #F7F8F4;
+  box-shadow: 0 12rpx 30rpx rgba(24, 42, 44, 0.04);
 }
 
 .mode-button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   min-height: 72rpx;
-  border-radius: 18rpx;
-  color: #5C6873;
+  border-radius: 16rpx;
+  color: #526466;
   font-size: 25rpx;
-  font-weight: 800;
+  line-height: 1;
+  font-weight: 600;
 }
 
 .mode-button.active {
-  background: linear-gradient(135deg, #1F5F7A, #143E52);
-  color: #FFFFFF;
-  box-shadow: 0 14rpx 32rpx rgba(31, 95, 122, 0.2);
+  background: linear-gradient(135deg, #246467, #164446);
+  color: #FCFDFB;
+  box-shadow: 0 10rpx 24rpx rgba(22, 68, 70, 0.18);
 }
 
 .auth-panel {
   display: flex;
   flex-direction: column;
-  gap: 30rpx;
+  gap: 28rpx;
   width: 100%;
-  padding: 38rpx 34rpx 36rpx;
-  border-color: rgba(255,255,255,0.9);
-  background:
-    linear-gradient(180deg, rgba(255,255,255,0.86), rgba(255,255,255,0.68)),
-    rgba(255,255,255,0.72);
-  box-shadow: 0 28rpx 76rpx rgba(31, 47, 58, 0.12);
+  padding: 36rpx 34rpx 36rpx;
+  border-color: rgba(24, 42, 44, 0.06);
+  background: #F7F8F4;
+  box-shadow: 0 18rpx 44rpx rgba(24, 42, 44, 0.05);
 }
 
 .field-group {
@@ -465,9 +450,9 @@ export default {
 }
 
 .field-label {
-  color: #14212B;
+  color: #162628;
   font-size: 25rpx;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .field-shell {
@@ -477,9 +462,16 @@ export default {
   width: 100%;
   height: 84rpx;
   padding: 0 18rpx 0 20rpx;
-  border: 1rpx solid rgba(220,229,234,0.96);
+  border: 1rpx solid rgba(24, 42, 44, 0.08);
   border-radius: 18rpx;
-  background: rgba(247,250,252,0.82);
+  background: #FCFDFB;
+  transition: box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.field-shell:focus-within {
+  border-color: transparent;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 2rpx rgba(31, 95, 98, 0.18), 0 0 0 8rpx rgba(31, 95, 98, 0.08);
 }
 
 .field-icon {
@@ -487,7 +479,7 @@ export default {
   flex: 0 0 34rpx;
   width: 34rpx;
   height: 34rpx;
-  color: #1F5F7A;
+  color: #1F5F62;
 }
 
 .user-icon::before {
@@ -575,12 +567,12 @@ export default {
   min-width: 0;
   height: 82rpx;
   padding: 0;
-  color: #14212B;
+  color: #162628;
   font-size: 28rpx;
 }
 
 .input-placeholder {
-  color: #95A1AA;
+  color: #8E9B9D;
 }
 
 .password-shell,
@@ -602,11 +594,12 @@ export default {
   flex: 0 0 176rpx;
   height: 62rpx;
   border-radius: 999rpx;
-  background: rgba(31,95,122,0.1);
-  color: #1F5F7A;
+  background: rgba(31, 95, 98, 0.09);
+  color: #1F5F62;
   font-size: 24rpx;
   line-height: 1;
-  font-weight: 900;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .sms-button[disabled] {
@@ -630,16 +623,16 @@ export default {
 }
 
 .agree-text {
-  color: #5C6873;
+  color: #526466;
   font-size: 23rpx;
   line-height: 1.4;
 }
 
 .agree-link {
-  color: #1F5F7A;
+  color: #1F5F62;
   font-size: 23rpx;
   line-height: 1.4;
-  font-weight: 900;
+  font-weight: 600;
 }
 
 .submit-button {
@@ -662,16 +655,21 @@ export default {
 .security-line {
   flex: 1;
   min-width: 0;
-  color: #7C8790;
+  color: #6E7E80;
   font-size: 23rpx;
   line-height: 1.45;
 }
 
 .link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
-  color: #1F5F7A;
+  min-height: 64rpx;
+  color: #1F5F62;
   font-size: 26rpx;
-  font-weight: 800;
+  line-height: 1;
+  font-weight: 600;
 }
 
 .font-large .mode-button,
@@ -696,54 +694,70 @@ export default {
 
 .dark-mode .brand-card,
 .dark-mode .mode-switch {
-  border-color: rgba(126,184,209,0.14);
-  background: rgba(23,35,49,0.72);
-  box-shadow: 0 24rpx 64rpx rgba(0, 0, 0, 0.24);
+  border-color: rgba(132, 184, 196, 0.1);
+  background: #162228;
+  box-shadow: 0 16rpx 40rpx rgba(10, 18, 22, 0.24);
 }
 
 .dark-mode .auth-panel {
-  border-color: #273847;
-  background:
-    linear-gradient(180deg, rgba(23,35,49,0.92), rgba(17,27,39,0.84)),
-    #172331;
+  border-color: rgba(132, 184, 196, 0.1);
+  background: #162228;
 }
 
 .dark-mode .trust-badge {
-  border-color: rgba(187,141,45,0.28);
-  background: rgba(187,141,45,0.12);
-  color: #D8B96D;
+  border-color: rgba(212, 180, 117, 0.28);
+  background: rgba(212, 180, 117, 0.12);
+  color: #D4B475;
+}
+
+.dark-mode .mode-button {
+  color: #A8B7BC;
+  font-weight: 400;
+}
+
+.dark-mode .mode-button.active {
+  background: linear-gradient(135deg, #215759, #153A3C);
+  color: #ECF2F4;
 }
 
 .dark-mode .field-label {
-  color: #F4F7FA;
+  color: #ECF2F4;
+  font-weight: 500;
 }
 
 .dark-mode .field-shell {
-  border-color: #314455;
-  background: rgba(14,23,32,0.62);
+  border-color: rgba(132, 184, 196, 0.14);
+  background: #1C2A31;
+}
+
+.dark-mode .field-shell:focus-within {
+  background: #22333B;
+  box-shadow: 0 0 0 2rpx rgba(132, 184, 196, 0.24), 0 0 0 8rpx rgba(132, 184, 196, 0.08);
 }
 
 .dark-mode .field-input {
-  color: #F4F7FA;
+  color: #ECF2F4;
 }
 
 .dark-mode .field-icon {
-  color: #7EB8D1;
+  color: #84B8C4;
 }
 
 .dark-mode .sms-button {
-  background: #20384A;
-  color: #7EB8D1;
+  background: #22333B;
+  color: #84B8C4;
 }
 
 .dark-mode .agree-text,
 .dark-mode .security-line {
-  color: #B6C2CC;
+  color: #A8B7BC;
+  font-weight: 300;
 }
 
 .dark-mode .agree-link,
 .dark-mode .link-button {
   color: #7EB8D1;
+  font-weight: 500;
 }
 
 @media screen and (max-width: 360px) {

@@ -432,4 +432,8 @@ export default {
 .dark-mode .empty-icon {
   background: #20384A;
 }
+
+.dark-mode .empty-icon-img {
+  filter: brightness(0) invert(0.86);
+}
 </style>
