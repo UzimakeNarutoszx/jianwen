@@ -56,7 +56,17 @@
           <text class="major-event-meta">{{ majorEventDates }} · {{ majorEvent.source_name }}</text>
         </view>
       </view>
-      <swiper v-if="bannerItems.length" class="banner-swiper" indicator-dots circular autoplay interval="4200" duration="420">
+      <swiper
+        v-if="bannerItems.length"
+        class="banner-swiper"
+        indicator-dots
+        indicator-color="rgba(255, 255, 255, 0.36)"
+        indicator-active-color="#D4AF6A"
+        circular
+        autoplay
+        interval="4200"
+        duration="420"
+      >
         <swiper-item v-for="item in bannerItems" :key="item.id">
           <view class="banner-card" @click="openBanner(item)">
             <image class="banner-image" :src="item.image" mode="aspectFill" lazy-load />
@@ -1396,7 +1406,15 @@ export default {
 }
 
 .dark-mode .topbar {
-  border-bottom-color: rgba(132, 184, 196, 0.1);
+  border: 0 !important;
+  border-bottom: 1rpx solid rgba(132, 184, 196, 0.1) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.dark-mode .banner-arrow {
+  background: rgba(226, 236, 238, 0.72);
 }
 
 .dark-mode .brand-title,
@@ -1423,7 +1441,11 @@ export default {
 
 .dark-mode .brand-mark,
 .dark-mode .today-pill,
-.dark-mode .stat-chip,
+.dark-mode .stat-chip {
+  border-color: rgba(132, 184, 196, 0.14) !important;
+  background: #1C2A31 !important;
+}
+
 .dark-mode .progress-card,
 .dark-mode .article-card {
   border-color: rgba(132, 184, 196, 0.1) !important;

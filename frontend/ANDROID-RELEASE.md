@@ -9,11 +9,11 @@
 
 ## 当前版本
 
-当前线上是**原生 1.1.11 / 121**，叠加**资源包 1.3.0 / 128**（2026-12-06：青墨刊印视觉系统全面升级，新增 Blender 5.2.2 LTS Cycles 3D 资产与 47 张统一画风插画，并修复暗色对比度、问问输入、文章详情卡片、书架底座、唱盘动效与旧版 Android WebView 兼容等 18 项问题）。
+当前线上是**原生 1.1.11 / 121**，叠加**资源包 1.3.1 / 129**（2026-12-06：修复深色模式下系统状态栏文字发黑、今日页顶栏深色块与轮播指示点发黑，优化暗色卡片四层明度与 TabBar 配色）。
 
 - 原生产物：`/downloads/jianwen-1.1.11.apk`（19,199,745 字节）；版本清单 `webpage/downloads/latest.json` 决定 App 检查更新时看到什么。
-- 资源包产物：`/downloads/jianwen-1.3.0.wgt`（1,368,737 字节，SHA-256 `9a2db398…`），`wgtVersionCode=128`、`wgtBaseVersionCode=121`，只推给原生 121 的用户。
-- 重新生成资源包：`cli publish app --type wgt --project <frontend绝对路径> --name jianwen-1.3.0.wgt --path <输出目录>`；HBuilderX 版本需与基座 SDK 一致（当前 5.34），否则 wgt 在手机上可能异常。
+- 资源包产物：`/downloads/jianwen-1.3.1.wgt`（1,368,906 字节，SHA-256 `0210931d…`），`wgtVersionCode=129`、`wgtBaseVersionCode=121`，只推给原生 121 的用户。
+- 重新生成资源包：`cli publish app --type wgt --project <frontend绝对路径> --name jianwen-1.3.1.wgt --path <输出目录>`；HBuilderX 版本需与基座 SDK 一致（当前 5.34），否则 wgt 在手机上可能异常。
 - 热更新不换签名、不走云打包，装完自动重启；改动只限 JS/CSS/静态资源，碰原生能力或权限时必须出整包。
 
 关键约束：

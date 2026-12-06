@@ -2,6 +2,7 @@
 import { installReadingActivity, readingActivity, resumeReadingActivity } from '@/utils/reading-activity.js'
 import { checkForAppUpdate } from '@/utils/app-updater.js'
 import { clearAuthSession, getAuthToken } from '@/utils/api.js'
+import { applyStatusBarTheme } from '@/utils/theme.js'
 
 const LOGIN_EXPIRES_AT_KEY = 'jianwen_login_expires_at'
 
@@ -16,11 +17,12 @@ function dropExpiredSession() {
 export default {
   onLaunch() {
     dropExpiredSession()
+    applyStatusBarTheme()
     installReadingActivity()
     checkForAppUpdate()
     console.log('Jianwen launched')
   },
-  onShow() { resumeReadingActivity(); checkForAppUpdate() },
+  onShow() { applyStatusBarTheme(); resumeReadingActivity(); checkForAppUpdate() },
   onHide() { readingActivity.pause() }
 }
 </script>
