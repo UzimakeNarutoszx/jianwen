@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.db.session import SessionLocal
 from app.models.content import ContentArticle, DailyArticleSet
 from app.services.breaking_news import scheduled_breaking_news_refresh
+from app.services.night_read import night_read_is_complete, scheduled_night_read_refresh
 from app.services.seed_content import CATEGORIES
 from services.ai import AIClientError, ask as ask_ai
 
@@ -245,6 +246,9 @@ def _daily_article_scheduler_loop() -> None:
     processed_date: date | None = None
     last_attempt_date: date | None = None
     attempts = 0
+    night_read_processed_date: date | None = None
+    night_read_attempt_date: date | None = None
+    night_read_attempts = 0
     last_breaking_news_at: datetime | None = None
     while not _scheduler_stop_event.is_set():
         # 重大会议置顶跟随同一次轮询刷新，但按小时节流；它自己兜住所有异常，
@@ -256,6 +260,22 @@ def _daily_article_scheduler_loop() -> None:
             scheduled_breaking_news_refresh(now)
             last_breaking_news_at = now
         current_date = get_content_date()
+        # 人民日报夜读与每日文章同频换日（06:00 同步昨日夜读），独立兜底不阻塞主流程。
+        if current_date != night_read_attempt_date:
+            night_read_attempts = 0
+            night_read_attempt_date = current_date
+        if current_date != night_read_processed_date:
+            if night_read_is_complete(current_date):
+                night_read_processed_date = current_date
+                night_read_attempts = 0
+            elif night_read_attempts >= DAILY_REFRESH_MAX_ATTEMPTS:
+                night_read_processed_date = current_date
+                night_read_attempts = 0
+            else:
+                night_read_attempts += 1
+                if scheduled_night_read_refresh(current_date) and night_read_is_complete(current_date):
+                    night_read_processed_date = current_date
+                    night_read_attempts = 0
         if current_date != last_attempt_date:
             attempts = 0
             last_attempt_date = current_date

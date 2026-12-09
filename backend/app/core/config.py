@@ -92,6 +92,10 @@ class Settings:
     # 会议闭幕后继续置顶的天数（北京时间，含第 N 天当天）。
     BREAKING_NEWS_PIN_DAYS: int = int(os.getenv("BREAKING_NEWS_PIN_DAYS", "7"))
 
+    # 人民日报夜读：优先从配置的 RSS 源抓取昨日原文（逗号分隔），未命中时降级 AI 整理。
+    NIGHT_READ_RSS_URLS: str = os.getenv("NIGHT_READ_RSS_URLS", "")
+    NIGHT_READ_TIMEOUT_SECONDS: int = int(os.getenv("NIGHT_READ_TIMEOUT_SECONDS", "12"))
+
     # 见闻 ↔ 拙政同机账号互通（仅本机 127.0.0.1 + 共享密钥，未配置时自动禁用）。
     INTERNAL_SSO_SECRET: str = os.getenv("INTERNAL_SSO_SECRET", "")
     SSO_PEER_BASE_URL: str = os.getenv("SSO_PEER_BASE_URL", "")

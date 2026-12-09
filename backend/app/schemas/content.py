@@ -49,10 +49,56 @@ class ContentFeatureResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class TodayAudioVoiceResponse(BaseModel):
+    """朗读可选声音；顺序即前端显示顺序，第一个为默认。"""
+
+    id: str
+    label: str
+
+
+class TodayAudioTrackResponse(BaseModel):
+    """某篇文章某个声音的音频：url 是站内相对路径，duration 单位为秒。"""
+
+    url: str
+    duration: float | None = None
+
+
+class NightReadAudioResponse(BaseModel):
+    """昨日夜读音频信息；ready=false 时前端温和提示音频生成中，不影响读文稿。"""
+
+    ready: bool = False
+    voices: list[TodayAudioVoiceResponse] = Field(default_factory=list)
+    audio: dict[str, TodayAudioTrackResponse] = Field(default_factory=dict)
+    generated_at: str | None = None
+
+
+class NightReadCardResponse(BaseModel):
+    """发现页顶部夜读卡片摘要。"""
+
+    read_date: date
+    content_date: date
+    title: str
+    summary: str
+    source_name: str = "人民日报夜读"
+    source_mode: str = "rss"
+    audio_ready: bool = False
+    duration: float | None = None
+
+
+class NightReadDetailResponse(NightReadCardResponse):
+    """夜读详情页响应：顶部音频播放器 + 下方完整文稿。"""
+
+    author: str | None = None
+    source_url: str | None = None
+    paragraphs: list[str] = Field(default_factory=list)
+    audio_info: NightReadAudioResponse = Field(default_factory=NightReadAudioResponse)
+
+
 class DiscoverContentResponse(BaseModel):
     topics: list[ContentCategoryResponse]
     features: list[ContentFeatureResponse]
     updates: list[ContentArticleListResponse]
+    night_read: NightReadCardResponse | None = None
 
 
 class ContentPageResponse(BaseModel):
@@ -200,20 +246,6 @@ class BreakingNewsResponse(BaseModel):
     image: str | None = None
 
     model_config = {"from_attributes": True}
-
-
-class TodayAudioVoiceResponse(BaseModel):
-    """朗读可选声音；顺序即前端显示顺序，第一个为默认。"""
-
-    id: str
-    label: str
-
-
-class TodayAudioTrackResponse(BaseModel):
-    """某篇文章某个声音的音频：url 是站内相对路径，duration 单位为秒。"""
-
-    url: str
-    duration: float | None = None
 
 
 class TodayAudioArticleResponse(BaseModel):

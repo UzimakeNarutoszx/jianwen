@@ -52,6 +52,14 @@
       }
     },
     {
+      "path": "pages/night-read/detail",
+      "style": {
+        "navigationBarTitleText": "夜读",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
       "path": "pages/classics/shelf",
       "style": {
         "navigationBarTitleText": "经典书架",

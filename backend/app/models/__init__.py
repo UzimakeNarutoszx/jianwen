@@ -1,4 +1,5 @@
 from app.models.breaking_news import BreakingNews
+from app.models.night_read import NightRead
 from app.models.content import (
     AiAnswerRule,
     AiPrompt,
@@ -19,6 +20,7 @@ __all__ = [
     "AiAnswerRule",
     "AiPrompt",
     "BreakingNews",
+    "NightRead",
     "ClassicBook",
     "ClassicBookChapter",
     "ContentArticle",

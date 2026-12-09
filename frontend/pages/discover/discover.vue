@@ -29,6 +29,26 @@
       </view>
     </view>
 
+    <view v-if="nightRead && nightRead.title" class="night-read-entry card" @click="openNightRead">
+      <view class="night-read-glow"></view>
+      <view class="night-read-head">
+        <view class="night-read-brand">
+          <text class="night-read-badge">人民日报夜读</text>
+          <text v-if="nightRead.dateLabel" class="night-read-date">{{ nightRead.dateLabel }}</text>
+        </view>
+        <text class="night-read-audio-pill">{{ nightReadAudioLabel }}</text>
+      </view>
+      <text class="night-read-title">{{ nightRead.title }}</text>
+      <text v-if="nightRead.summary" class="night-read-summary">{{ nightRead.summary }}</text>
+      <view class="night-read-foot">
+        <text class="night-read-source">{{ nightRead.sourceName || '人民日报夜读' }} · 昨日更新</text>
+        <view class="night-read-action">
+          <text class="night-read-cta">进入听读</text>
+          <image class="night-read-arrow" src="/static/icons/icon-arrow-right.png" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
+
     <view class="section-head first-section">
       <view class="section-copy">
         <text class="section-eyebrow">按议题浏览</text>
@@ -168,6 +188,7 @@ export default {
       fontSize: 'standard',
       features: [],
       updates: [],
+      nightRead: null,
       classicBooks: [],
       localLastRead: null,
       remotePositions: [],
@@ -184,6 +205,15 @@ export default {
     },
     totalEntryCount() {
       return this.topics.length + this.features.length + this.classicBooks.length
+    },
+    nightReadAudioLabel() {
+      if (!this.nightRead) return ''
+      if (this.nightRead.audioReady && this.nightRead.duration > 0) {
+        const mins = Math.max(1, Math.round(this.nightRead.duration / 60))
+        return `可收听 · 约 ${mins} 分钟`
+      }
+      if (this.nightRead.audioReady) return '可收听 · 音频就绪'
+      return '图文已更新'
     },
     classicCountLabel() {
       return this.classicBooks.length ? `共 ${this.classicBooks.length} 部` : '典籍馆藏'
@@ -238,6 +268,7 @@ export default {
         this.topics = discover.topics || []
         this.features = discover.features || []
         this.updates = discover.updates || []
+        this.nightRead = discover.nightRead || null
         this.classicBooks = books || []
         this.remotePositions = Array.isArray(positions) ? positions : []
         this.localLastRead = loadLocalLastRead()
@@ -254,6 +285,9 @@ export default {
     },
     openArticle(id) {
       uni.navigateTo({ url: `/pages/article/detail?id=${encodeURIComponent(id)}` })
+    },
+    openNightRead() {
+      uni.navigateTo({ url: '/pages/night-read/detail' })
     },
     openBookshelf() {
       uni.navigateTo({ url: '/pages/classics/shelf' })
@@ -1107,5 +1141,133 @@ export default {
   background:
     linear-gradient(90deg, rgba(17, 27, 32, 0.94), rgba(17, 27, 32, 0.62) 58%, rgba(17, 27, 32, 0.18)),
     linear-gradient(180deg, rgba(132, 184, 196, 0.06), rgba(132, 184, 196, 0.12));
+}
+
+.night-read-entry {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  padding: 30rpx 32rpx;
+  margin-bottom: 48rpx;
+  border: 1rpx solid rgba(212, 180, 117, 0.24);
+  border-radius: 28rpx;
+  overflow: hidden;
+  background: linear-gradient(135deg, #163038 0%, #1D3E47 56%, #24373D 100%);
+  box-shadow: 0 18rpx 42rpx rgba(22, 48, 56, 0.16);
+}
+
+.night-read-glow {
+  position: absolute;
+  top: -80rpx;
+  right: -60rpx;
+  width: 280rpx;
+  height: 280rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 180, 117, 0.22) 0%, rgba(212, 180, 117, 0) 72%);
+  pointer-events: none;
+}
+
+.night-read-head,
+.night-read-brand,
+.night-read-foot,
+.night-read-action {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+}
+
+.night-read-head,
+.night-read-foot {
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.night-read-brand {
+  gap: 14rpx;
+}
+
+.night-read-badge {
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: rgba(212, 180, 117, 0.18);
+  color: #EBD5A7;
+  font-size: 22rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+
+.night-read-date {
+  color: rgba(235, 242, 244, 0.72);
+  font-size: 23rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.night-read-audio-pill {
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.1);
+  color: #D9ECEF;
+  font-size: 22rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.night-read-title {
+  position: relative;
+  z-index: 1;
+  color: #F7F5EF;
+  font-size: 36rpx;
+  line-height: 1.38;
+  font-weight: 600;
+}
+
+.night-read-summary {
+  position: relative;
+  z-index: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: rgba(236, 242, 244, 0.78);
+  font-size: 26rpx;
+  line-height: 1.58;
+}
+
+.night-read-foot {
+  margin-top: 6rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.1);
+}
+
+.night-read-source {
+  color: rgba(235, 213, 167, 0.84);
+  font-size: 23rpx;
+}
+
+.night-read-action {
+  gap: 8rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid rgba(235, 213, 167, 0.28);
+  background: rgba(235, 213, 167, 0.14);
+}
+
+.night-read-cta {
+  color: #F7F5EF;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.night-read-arrow {
+  width: 22rpx;
+  height: 22rpx;
+  filter: brightness(0) invert(0.95);
+}
+
+.dark-mode .night-read-entry {
+  border-color: rgba(212, 180, 117, 0.22) !important;
+  background: linear-gradient(135deg, #16262C 0%, #1B3138 56%, #202C32 100%) !important;
+  box-shadow: 0 20rpx 46rpx rgba(8, 14, 18, 0.36) !important;
 }
 </style>

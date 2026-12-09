@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
 from app.db.base import Base
-from app.models import AiAnswerRule, AiPrompt, ClassicBook, ClassicBookChapter, ContentArticle, ContentCategory, ContentFeature, ContentPage, DailyArticleSet, DailyQuote, User  # noqa: F401
+from app.models import AiAnswerRule, AiPrompt, ClassicBook, ClassicBookChapter, ContentArticle, ContentCategory, ContentFeature, ContentPage, DailyArticleSet, DailyQuote, NightRead, User  # noqa: F401
 from app.models import UserAiDailyUsage, UserAiUsageRecord, UserBrowsingHistory, UserFavoriteArticle, UserFollowTopic  # noqa: F401
 from app.services.seed_content import seed_content
 

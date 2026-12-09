@@ -181,6 +181,7 @@
     dailyQuote: date => publicRequest(`/api/v1/content/daily-quote${date ? `?date=${encodeURIComponent(date)}` : ''}`),
     categories: () => publicRequest('/api/v1/content/categories'),
     discover: () => publicRequest('/api/v1/content/discover'),
+    nightRead: () => publicRequest('/api/v1/content/night-read'),
     majorEvents: () => publicRequest('/api/v1/content/breaking-news'),
     articles: params => publicRequest(`/api/v1/content/articles${withQuery(params)}`),
     article: id => publicRequest(`/api/v1/content/articles/${encodeURIComponent(id)}`),

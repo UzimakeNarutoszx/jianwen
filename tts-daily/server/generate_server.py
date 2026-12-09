@@ -47,8 +47,14 @@ VOICES = [
     ("jianwen", "见闻", "zh-CN-XiaoxiaoNeural", "+6%"),
     ("dylan", "男声", "zh-CN-YunxiNeural", "+6%"),
 ]
+# 夜读语速更舒缓沉静，适合睡前或清晨静听。
+NIGHT_READ_VOICES = [
+    ("jianwen", "见闻", "zh-CN-XiaoxiaoNeural", "-4%"),
+    ("dylan", "男声", "zh-CN-YunxiNeural", "-4%"),
+]
 MAX_CHARS = 80
 SECTION_GAP = 0.6
+NIGHT_READ_GAP = 0.7
 SR = 24000
 
 
@@ -201,11 +207,11 @@ def silence(path, seconds):
             "-ar", str(SR), "-ac", "1", "-b:a", "64k", str(path)])
 
 
-def concat_mp3(parts, out, lead_gap=True):
-    """按顺序拼接，段间插 SECTION_GAP 静音；统一响度并输出 24k/单声道/64k。"""
+def concat_mp3(parts, out, lead_gap=True, gap_seconds=SECTION_GAP):
+    """按顺序拼接，段间插 gap_seconds 静音；统一响度并输出 24k/单声道/64k。"""
     gap = out.with_suffix(".gap.mp3")
     if lead_gap:
-        silence(gap, SECTION_GAP)
+        silence(gap, gap_seconds)
         segments = []
         for i, p in enumerate(parts):
             if i:
@@ -268,7 +274,8 @@ def chown_tree(root):
             pass
 
 
-def prune(out, keep=7):
+def prune(out, keep=2):
+    """只保留最近 keep 个日期目录（默认 2 天：今天 + 昨天换日缓冲），及时清理过期音频。"""
     dirs = sorted([d for d in out.iterdir() if d.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.name)],
                   reverse=True)
     for d in dirs[keep:]:
@@ -321,6 +328,104 @@ def build_continuous(day, date, records, voices):
     return result
 
 
+def night_read_texts(night_read):
+    """夜读朗读文本：标题 + 各自然段，均做 markdown 清理与数字规范化。"""
+    texts = []
+    title = strip_markdown(night_read.get("title") or "")
+    if title:
+        texts.append(textnorm.normalize(title.rstrip("。！？；…") + "。"))
+    for raw in night_read.get("paragraphs") or []:
+        para = strip_markdown(str(raw or ""))
+        if para:
+            texts.append(textnorm.normalize(para.rstrip("。！？；…") + "。"))
+    return texts
+
+
+def load_night_read():
+    try:
+        return http_json(f"{API}/api/v1/content/night-read")
+    except (urllib.error.URLError, urllib.error.HTTPError, ValueError) as exc:
+        log(f"取昨日夜读失败：{exc}")
+        return None
+
+
+def generate_night_read(day, date, wanted_voices, force=False):
+    """为昨日夜读合成舒缓语速 mp3，输出到 <day>/night-read/manifest.json。"""
+    data = load_night_read()
+    if not data or not data.get("paragraphs"):
+        log("昨日夜读文稿为空，跳过夜读合成")
+        return False
+
+    read_date = str(data.get("read_date") or "")
+    content_date = str(data.get("content_date") or date)
+    if content_date != date:
+        log(f"夜读 content_date={content_date} 与目标 {date} 不一致，跳过")
+        return False
+
+    nr_dir = day / "night-read"
+    manifest_path = nr_dir / "manifest.json"
+    if manifest_path.exists() and not force:
+        try:
+            existing = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if existing.get("read_date") == read_date and existing.get("audio"):
+                log(f"夜读 manifest 已存在（{read_date}），跳过")
+                return True
+        except (OSError, ValueError):
+            pass
+
+    texts = night_read_texts(data)
+    if not texts:
+        log("夜读无可朗读文本，跳过")
+        return False
+
+    voices = [v for v in NIGHT_READ_VOICES if v[0] in wanted_voices]
+    if not voices:
+        return False
+
+    nr_dir.mkdir(parents=True, exist_ok=True)
+    log(f"开始合成夜读（{read_date}）：{data.get('title', '')}")
+    audio = {}
+    for voice_id, label, voice_name, rate in voices:
+        t0 = time.time()
+        parts = []
+        try:
+            for i, text in enumerate(texts):
+                part = nr_dir / f"{voice_id}-p{i:02d}.mp3"
+                synth(text, voice_name, rate, part)
+                parts.append(part)
+            out = nr_dir / f"{voice_id}.mp3"
+            concat_mp3(parts, out, gap_seconds=NIGHT_READ_GAP)
+            audio[voice_id] = {
+                "url": f"/uploads/tts/{date}/night-read/{voice_id}.mp3?v={digest(out)}",
+                "duration": probe_duration(out),
+            }
+            log(f"  夜读 {voice_id}: {audio[voice_id]['duration']}s（{time.time() - t0:.1f}s）")
+        except Exception as exc:  # noqa: BLE001
+            log(f"  夜读 {voice_id} 失败：{exc}")
+        finally:
+            for p in parts:
+                p.unlink(missing_ok=True)
+
+    if not audio:
+        log("夜读所有声音都失败，不写 manifest")
+        return False
+
+    manifest = {
+        "date": date,
+        "read_date": read_date,
+        "title": str(data.get("title") or ""),
+        "generated_at": datetime.now(TZ).isoformat(timespec="seconds"),
+        "voices": [{"id": v[0], "label": v[1]} for v in voices],
+        "audio": audio,
+    }
+    tmp = nr_dir / "manifest.json.tmp"
+    tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    tmp.replace(manifest_path)
+    chown_tree(nr_dir)
+    log(f"夜读 manifest 已写入 {manifest_path}")
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default="")
@@ -330,6 +435,7 @@ def main():
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--no-prune", action="store_true")
     ap.add_argument("--continuous-only", action="store_true", help="只根据已有单篇音频重建连续音轨")
+    ap.add_argument("--night-read-only", action="store_true", help="只合成昨日夜读音频")
     args = ap.parse_args()
 
     now = datetime.now(TZ)
@@ -341,6 +447,13 @@ def main():
     voices = [v for v in VOICES if v[0] in wanted]
     if not voices:
         raise SystemExit(f"未知声音 {args.voices}，可选：{[v[0] for v in VOICES]}")
+
+    if args.night_read_only:
+        day.mkdir(parents=True, exist_ok=True)
+        ok = generate_night_read(day, date, wanted, force=args.force)
+        if not args.no_prune:
+            prune(out)
+        return 0 if ok else 1
 
     if args.continuous_only:
         if not manifest_path.exists():
@@ -362,7 +475,10 @@ def main():
         return 0
 
     if manifest_path.exists() and not args.force:
-        log(f"{manifest_path} 已存在，跳过（--force 可重做）")
+        log(f"{manifest_path} 已存在，跳过今日文章（--force 可重做）")
+        generate_night_read(day, date, wanted, force=False)
+        if not args.no_prune:
+            prune(out)
         return 0
 
     log(f"开始 {date} · 版本 {VERSION} · 声音 {[v[0] for v in voices]}")
@@ -414,6 +530,7 @@ def main():
     tmp.replace(manifest_path)
     chown_tree(day)
     log(f"manifest 已写入 {manifest_path}（{len(records)} 篇，失败 {failed} 个声音）")
+    generate_night_read(day, date, wanted, force=args.force)
     if not args.no_prune:
         prune(out)
     return 0

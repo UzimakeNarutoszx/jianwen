@@ -33,6 +33,7 @@ from app.models.reading import ArticleReadingDay
 from app.models.user import User
 from app.services.breaking_news import active_breaking_news, card_payload
 from app.services.daily_articles import AI_ARTICLE_ID_PREFIX, get_content_date, read_daily_articles
+from app.services.night_read import read_latest_night_read, read_night_read_audio
 from app.schemas.content import (
     AiAnswerRequest,
     AiAnswerResponse,
@@ -52,10 +53,15 @@ from app.schemas.content import (
     ContentPageResponse,
     DailyQuoteResponse,
     DiscoverContentResponse,
+    NightReadAudioResponse,
+    NightReadCardResponse,
+    NightReadDetailResponse,
     TodayChecklistResponse,
     TodayAudioArticleResponse,
     TodayAudioContinuousResponse,
     TodayAudioSegmentResponse,
+    TodayAudioTrackResponse,
+    TodayAudioVoiceResponse,
     TodayAudioResponse,
 )
 from services.ai import AIClientError, ask as ask_ai, ask_ajin, stream_ask
@@ -884,16 +890,55 @@ def _discover_updates(db: Session, today: date | None = None) -> list[ContentArt
     return kept
 
 
+def _build_night_read_responses(db: Session) -> tuple[NightReadCardResponse, NightReadDetailResponse]:
+    content_date = get_content_date()
+    payload = read_latest_night_read(db, content_date=content_date)
+    audio = read_night_read_audio(payload.content_date, payload.read_date)
+    audio_info = NightReadAudioResponse(
+        ready=bool(audio["ready"]),
+        voices=[TodayAudioVoiceResponse(**v) for v in audio["voices"]],
+        audio={vid: TodayAudioTrackResponse(**track) for vid, track in audio["audio"].items()},
+        generated_at=audio["generated_at"],
+    )
+    card = NightReadCardResponse(
+        read_date=payload.read_date,
+        content_date=payload.content_date,
+        title=payload.title,
+        summary=payload.summary,
+        source_name=payload.source_name,
+        source_mode=payload.source_mode,
+        audio_ready=bool(audio["ready"]),
+        duration=audio["duration"],
+    )
+    detail = NightReadDetailResponse(
+        **card.model_dump(),
+        author=payload.author,
+        source_url=payload.source_url,
+        paragraphs=payload.paragraphs,
+        audio_info=audio_info,
+    )
+    return card, detail
+
+
 @router.get("/discover", response_model=DiscoverContentResponse)
 def get_discover_content(db: Session = Depends(get_db)) -> DiscoverContentResponse:
     topics = list_categories(db)
     features = db.query(ContentFeature).order_by(ContentFeature.sort_order, ContentFeature.id).all()
     updates = _discover_updates(db)
+    night_read_card, _ = _build_night_read_responses(db)
     return DiscoverContentResponse(
         topics=topics,
         features=features,
         updates=[_article_list_response(article) for article in updates],
+        night_read=night_read_card,
     )
+
+
+@router.get("/night-read", response_model=NightReadDetailResponse)
+def get_night_read(db: Session = Depends(get_db)) -> NightReadDetailResponse:
+    """昨日夜读详情：只读文稿与音频 manifest，无需登录。"""
+    _, detail = _build_night_read_responses(db)
+    return detail
 
 
 @router.get("/classic-books", response_model=list[ClassicBookListResponse])

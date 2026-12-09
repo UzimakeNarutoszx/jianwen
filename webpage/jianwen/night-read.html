@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>人民日报夜读 · 见闻</title>
+  <link rel="stylesheet" href="../css/site.css?v=20261206-3">
+  <link rel="stylesheet" href="../css/editorial.css?v=20261206-3">
+  <link rel="icon" href="../assets/agents-96.png?v=agents-1" type="image/png">
+  <style>
+    .night-shell { max-width: 820px; margin: 0 auto; padding-bottom: 72px; }
+    .night-detail-nav { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 24px; }
+    .back-link { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-card); color: var(--blue-dark); font-size: 13px; font-weight: 600; line-height: 1; text-decoration: none; transition: background-color .14s, border-color .14s; }
+    .back-link:hover { border-color: var(--blue); background: var(--mist); }
+    .back-arrow { display: inline-block; width: 7px; height: 7px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-left: 2px; }
+    .night-hero { position: relative; overflow: hidden; padding: 28px 30px; border-radius: 22px; background: linear-gradient(135deg, #163038 0%, #1D3E47 58%, #25383E 100%); color: #F7F5EF; box-shadow: 0 16px 40px rgba(22, 48, 56, .16); margin-bottom: 22px; }
+    .night-hero-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .night-hero-tag { padding: 4px 12px; border-radius: 999px; background: rgba(212, 180, 117, .18); color: #EBD5A7; font-size: 12px; font-weight: 600; }
+    .night-hero-date { color: rgba(235, 242, 244, .78); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .night-hero h1 { margin: 0; color: #F7F5EF; font-size: clamp(24px, 3vw, 32px); line-height: 1.35; font-weight: 600; }
+    .night-hero-author { margin: 10px 0 0; color: rgba(235, 242, 244, .74); font-size: 13px; }
+    .audio-card { padding: 22px 24px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface-card); box-shadow: var(--shadow); margin-bottom: 24px; }
+    .audio-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+    .audio-title-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .audio-label { color: var(--blue-dark); font-size: 14px; font-weight: 600; }
+    .audio-status { color: var(--muted); font-size: 12px; }
+    .voice-select { appearance: none; -webkit-appearance: none; padding: 7px 32px 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--mist) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%235B6B70' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.5L6 8l3.5-3.5'/%3E%3C/svg%3E") no-repeat right 11px center; color: var(--ink); font-size: 13px; line-height: 1.2; cursor: pointer; }
+    .audio-row { display: flex; align-items: center; gap: 16px; }
+    .play-btn { flex: 0 0 auto; width: 48px; height: 48px; border: 0; border-radius: 50%; background: linear-gradient(135deg, #1F5F62, #17494D); color: #FFFFFF; font-size: 17px; line-height: 1; padding: 0 0 0 3px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(31, 95, 98, .24); }
+    .play-btn.is-playing { padding-left: 0; font-size: 15px; letter-spacing: -1px; }
+    .play-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+    .progress-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .progress-range { width: 100%; margin: 0; accent-color: #1F5F62; cursor: pointer; }
+    .progress-times { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .transcript-card { padding: 32px 34px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface-card); box-shadow: var(--shadow); }
+    .transcript-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+    .transcript-head h2 { margin: 0; color: var(--blue-dark); font-size: 16px; font-weight: 600; }
+    .transcript-head span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .transcript-body p { margin: 0 0 22px; color: var(--ink); font-size: 17px; line-height: 1.9; text-wrap: pretty; }
+    .transcript-body p:last-child { margin-bottom: 0; }
+    .transcript-foot { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+    @media (max-width: 640px) {
+      .night-hero { padding: 22px 20px; }
+      .audio-card { padding: 18px 18px; }
+      .transcript-card { padding: 24px 20px; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .night-hero { background: linear-gradient(135deg, #16262C 0%, #1B3138 58%, #202C32 100%); }
+      .back-link { color: #D9ECEF; }
+      .voice-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%239FB0B6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M2.5 4.5L6 8l3.5-3.5'/%3E%3C/svg%3E"); }
+      .play-btn { background: linear-gradient(135deg, #C7A35D, #A8843F); color: #141E22; }
+      .progress-range { accent-color: #D4B475; }
+      .transcript-body p { font-weight: 300; }
+    }
+  </style>
+</head>
+<body data-page="jianwen-discover">
+  <header data-site-header></header>
+  <main class="page-shell night-shell">
+    <nav class="night-detail-nav" aria-label="夜读导航">
+      <a class="back-link" href="discover.html?v=20261209-2"><span class="back-arrow" aria-hidden="true"></span><span>返回发现</span></a>
+    </nav>
+    <div id="night-read-root"><div class="empty-state">正在加载昨日夜读…</div></div>
+  </main>
+  <footer data-site-footer></footer>
+  <script src="../js/site.js?v=20261206-3"></script>
+  <script src="../js/api-browser.js?v=20261209-1"></script>
+  <script>
+    (function () {
+      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+      const fmtTime = sec => {
+        const s = Math.max(0, Math.floor(Number(sec) || 0))
+        return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+      }
+      const fmtDate = v => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''))
+        return m ? `${Number(m[2])}月${Number(m[3])}日` : String(v || '')
+      }
+      const buildUrl = path => {
+        if (!path) return ''
+        if (/^https?:\/\//i.test(path)) return path
+        return `${jianwenApi.baseUrl()}/${String(path).replace(/^\/+/, '')}`
+      }
+
+      const root = document.getElementById('night-read-root')
+      jianwenApi.nightRead().then(data => {
+        if (!data || !data.title) {
+          root.innerHTML = '<div class="empty-state"><strong>暂无夜读内容</strong><p>请稍后再来查看。</p></div>'
+          return
+        }
+        document.title = `${data.title} · 人民日报夜读 · 见闻`
+        const dateLabel = fmtDate(data.read_date)
+        const audioInfo = data.audio_info || {}
+        const audioMap = audioInfo.audio || {}
+        const voices = (Array.isArray(audioInfo.voices) ? audioInfo.voices : []).filter(v => v && audioMap[v.id] && audioMap[v.id].url)
+        const ready = !!audioInfo.ready && voices.length > 0
+        const paragraphs = Array.isArray(data.paragraphs) ? data.paragraphs : []
+
+        root.innerHTML = `
+          <section class="night-hero">
+            <div class="night-hero-meta">
+              <span class="night-hero-tag">${esc(data.source_name || '人民日报夜读')}</span>
+              ${dateLabel ? `<span class="night-hero-date">昨日夜读 · ${esc(dateLabel)}</span>` : ''}
+            </div>
+            <h1>${esc(data.title)}</h1>
+            ${data.author ? `<p class="night-hero-author">${esc(data.author)}</p>` : ''}
+          </section>
+
+          <section class="audio-card" aria-label="夜读音频播放器">
+            <div class="audio-top">
+              <div class="audio-title-wrap">
+                <span class="audio-label">夜读音频</span>
+                <span id="audio-status" class="audio-status">${ready ? '点击播放，静心听读' : '夜读音频正在生成，可先阅读下方文稿'}</span>
+              </div>
+              ${voices.length > 1 ? `<select id="voice-select" class="voice-select" aria-label="切换朗读声音">${voices.map(v => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join('')}</select>` : ''}
+            </div>
+            <div class="audio-row">
+              <button id="play-btn" class="play-btn" type="button" aria-label="播放或暂停" ${ready ? '' : 'disabled'}>▶</button>
+              <div class="progress-wrap">
+                <input id="progress-range" class="progress-range" type="range" min="0" max="1000" value="0" ${ready ? '' : 'disabled'} aria-label="播放进度">
+                <div class="progress-times">
+                  <span id="time-cur">00:00</span>
+                  <span id="time-dur">${ready ? fmtTime(audioMap[voices[0].id].duration) : '00:00'}</span>
+                </div>
+              </div>
+            </div>
+            <audio id="nr-audio" preload="metadata"></audio>
+          </section>
+
+          <article class="transcript-card">
+            <div class="transcript-head">
+              <h2>夜读文稿</h2>
+              <span>${dateLabel ? esc(dateLabel) : ''}</span>
+            </div>
+            <div class="transcript-body">
+              ${paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
+            </div>
+            <div class="transcript-foot">
+              <span>来源：${esc(data.source_name || '人民日报夜读')}</span>
+              ${data.source_mode === 'ai_digest' ? '<span>未接入公众号 RSS 时由见闻自动整理精读</span>' : ''}
+            </div>
+          </article>
+        `
+
+        if (!ready) return
+        const audioEl = document.getElementById('nr-audio')
+        const playBtn = document.getElementById('play-btn')
+        const statusEl = document.getElementById('audio-status')
+        const rangeEl = document.getElementById('progress-range')
+        const curEl = document.getElementById('time-cur')
+        const durEl = document.getElementById('time-dur')
+        const voiceSelect = document.getElementById('voice-select')
+        let currentVoice = voices[0].id
+        let seeking = false
+
+        function loadVoice(vid, autoplay) {
+          const track = audioMap[vid]
+          if (!track || !track.url) return
+          currentVoice = vid
+          audioEl.src = buildUrl(track.url)
+          curEl.textContent = '00:00'
+          durEl.textContent = fmtTime(track.duration)
+          rangeEl.value = 0
+          if (autoplay) {
+            audioEl.play().catch(() => { statusEl.textContent = '播放失败，请稍后重试' })
+          }
+        }
+        loadVoice(currentVoice, false)
+
+        playBtn.addEventListener('click', () => {
+          if (audioEl.paused) {
+            audioEl.play().catch(() => { statusEl.textContent = '播放失败，请稍后重试' })
+          } else {
+            audioEl.pause()
+          }
+        })
+        if (voiceSelect) {
+          voiceSelect.addEventListener('change', () => {
+            const wasPlaying = !audioEl.paused
+            loadVoice(voiceSelect.value, wasPlaying)
+          })
+        }
+        audioEl.addEventListener('play', () => { playBtn.textContent = '❚❚'; playBtn.classList.add('is-playing'); statusEl.textContent = '正在收听' })
+        audioEl.addEventListener('pause', () => { playBtn.textContent = '▶'; playBtn.classList.remove('is-playing'); statusEl.textContent = '已暂停' })
+        audioEl.addEventListener('ended', () => { playBtn.textContent = '▶'; playBtn.classList.remove('is-playing'); statusEl.textContent = '收听完成'; rangeEl.value = 1000 })
+        audioEl.addEventListener('loadedmetadata', () => { if (audioEl.duration) durEl.textContent = fmtTime(audioEl.duration) })
+        audioEl.addEventListener('timeupdate', () => {
+          if (seeking) return
+          const dur = audioEl.duration || (audioMap[currentVoice] && audioMap[currentVoice].duration) || 0
+          curEl.textContent = fmtTime(audioEl.currentTime)
+          if (dur > 0) rangeEl.value = Math.min(1000, Math.round((audioEl.currentTime / dur) * 1000))
+        })
+        rangeEl.addEventListener('input', () => {
+          seeking = true
+          const dur = audioEl.duration || (audioMap[currentVoice] && audioMap[currentVoice].duration) || 0
+          if (dur > 0) curEl.textContent = fmtTime((Number(rangeEl.value) / 1000) * dur)
+        })
+        rangeEl.addEventListener('change', () => {
+          seeking = false
+          const dur = audioEl.duration || (audioMap[currentVoice] && audioMap[currentVoice].duration) || 0
+          if (dur > 0) audioEl.currentTime = (Number(rangeEl.value) / 1000) * dur
+        })
+      }).catch(err => {
+        root.innerHTML = `<div class="empty-state"><strong>夜读加载失败</strong><p>${esc(err && err.message || '请稍后重试')}</p></div>`
+      })
+    })()
+  </script>
+</body>
+</html>

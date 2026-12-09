@@ -362,12 +362,68 @@ export function getMajorEvents() {
   return apiRequest({ url: '/api/v1/content/breaking-news' }).then(data => (Array.isArray(data) ? data : []))
 }
 
+function fromNightReadAudio(record = {}) {
+  const voices = Array.isArray(record.voices)
+    ? record.voices.filter(v => v && v.id && v.label).map(v => ({ id: String(v.id), label: String(v.label) }))
+    : []
+  const rawAudio = record.audio && typeof record.audio === 'object' ? record.audio : {}
+  const audio = {}
+  Object.keys(rawAudio).forEach(voiceId => {
+    const track = rawAudio[voiceId]
+    if (track && track.url) {
+      audio[voiceId] = {
+        url: buildFileUrl(track.url),
+        duration: typeof track.duration === 'number' ? track.duration : Number(track.duration) || 0
+      }
+    }
+  })
+  return {
+    ready: !!record.ready && Object.keys(audio).length > 0,
+    voices,
+    audio,
+    generatedAt: record.generated_at || record.generatedAt || ''
+  }
+}
+
+export function formatNightReadDateLabel(value) {
+  if (!value) return ''
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value))
+  if (!match) return String(value)
+  return `${Number(match[2])}月${Number(match[3])}日`
+}
+
+function fromNightRead(record) {
+  if (!record || typeof record !== 'object') return null
+  const readDate = record.read_date || record.readDate || ''
+  const duration = typeof record.duration === 'number' ? record.duration : (Number(record.duration) || 0)
+  return {
+    readDate,
+    dateLabel: formatNightReadDateLabel(readDate),
+    contentDate: record.content_date || record.contentDate || '',
+    title: record.title || '',
+    summary: record.summary || '',
+    author: record.author || '',
+    sourceName: record.source_name || record.sourceName || '人民日报夜读',
+    sourceMode: record.source_mode || record.sourceMode || 'rss',
+    sourceUrl: record.source_url || record.sourceUrl || '',
+    audioReady: !!record.audio_ready,
+    duration,
+    paragraphs: Array.isArray(record.paragraphs) ? record.paragraphs.map(p => String(p || '')).filter(Boolean) : [],
+    audioInfo: fromNightReadAudio(record.audio_info || {})
+  }
+}
+
 export function getDiscoverContent() {
   return apiRequest({ url: '/api/v1/content/discover' }).then(data => ({
     topics: (data.topics || []).map(fromContentCategory),
     features: (data.features || []).map(fromContentFeature),
-    updates: (data.updates || []).map(fromContentArticle)
+    updates: (data.updates || []).map(fromContentArticle),
+    nightRead: fromNightRead(data.night_read)
   }))
+}
+
+export function getNightRead() {
+  return apiRequest({ url: '/api/v1/content/night-read' }).then(fromNightRead)
 }
 
 export function getClassicBooks() {

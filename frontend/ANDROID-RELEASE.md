@@ -9,11 +9,11 @@
 
 ## 当前版本
 
-当前线上是**原生 1.1.11 / 121**，叠加**资源包 1.3.1 / 129**（2026-12-06：修复深色模式下系统状态栏文字发黑、今日页顶栏深色块与轮播指示点发黑，优化暗色卡片四层明度与 TabBar 配色）。
+当前线上是**原生 1.1.11 / 121**，叠加**资源包 1.4.1 / 131**（2026-12-09：修复夜读详情页返回箭头与标题重叠、播放器图标/音色箭头与发现页夜读卡片间距，服务端音频保留收紧为最近 2 天）。
 
 - 原生产物：`/downloads/jianwen-1.1.11.apk`（19,199,745 字节）；版本清单 `webpage/downloads/latest.json` 决定 App 检查更新时看到什么。
-- 资源包产物：`/downloads/jianwen-1.3.1.wgt`（1,368,906 字节，SHA-256 `0210931d…`），`wgtVersionCode=129`、`wgtBaseVersionCode=121`，只推给原生 121 的用户。
-- 重新生成资源包：`cli publish app --type wgt --project <frontend绝对路径> --name jianwen-1.3.1.wgt --path <输出目录>`；HBuilderX 版本需与基座 SDK 一致（当前 5.34），否则 wgt 在手机上可能异常。
+- 资源包产物：`/downloads/jianwen-1.4.1.wgt`（1,375,540 字节，SHA-256 `afdadee9…`），`wgtVersionCode=131`、`wgtBaseVersionCode=121`，只推给原生 121 的用户。
+- 重新生成资源包：`cli publish app --type wgt --project <frontend绝对路径> --name jianwen-1.4.1.wgt --path <输出目录>`；HBuilderX 版本需与基座 SDK 一致（当前 5.34），否则 wgt 在手机上可能异常。
 - 热更新不换签名、不走云打包，装完自动重启；改动只限 JS/CSS/静态资源，碰原生能力或权限时必须出整包。
 
 关键约束：
