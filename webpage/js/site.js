@@ -83,7 +83,7 @@ function readAuthUser() {
 
 function isJianwenCurrent(key, current) {
   if (key === 'today') return ['index.html', 'article.html'].includes(current)
-  if (key === 'discover') return ['discover.html', 'reader.html', 'category.html', 'shelf.html'].includes(current)
+  if (key === 'discover') return ['discover.html', 'reader.html', 'category.html', 'shelf.html', 'night-read.html'].includes(current)
   if (key === 'weekly') return current === 'weekly.html'
   if (key === 'ask') return current === 'ask.html'
   if (key === 'account') return ['login.html', 'profile.html'].includes(current)
