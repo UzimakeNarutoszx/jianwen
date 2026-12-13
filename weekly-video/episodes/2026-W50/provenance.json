@@ -1,0 +1,41 @@
+{
+  "episode": "2026-W50",
+  "cutoff": "2026-12-13T10:05:00+08:00",
+  "basis": "本期内容来自站点公开文章 ai-daily-20261213-1、ai-daily-20261212-3、ai-daily-20261210-1，仓库提交 ae2c95b、f6a8496、1525d0b、d63d1e1，以及各自引用的中国政府网公开报道与国家统计局发布数据。只写截至采编时已经公开的事实。",
+  "records": [
+    "ai-daily-20261213-1",
+    "ai-daily-20261212-3",
+    "ai-daily-20261210-1",
+    "commit ae2c95b",
+    "commit f6a8496",
+    "commit 1525d0b",
+    "commit d63d1e1",
+    "gov.cn 2026-12-09 向“新”转型，中国拥有25个全球百强创新集群",
+    "gov.cn 2026-12-10 中央经济工作会议在北京举行",
+    "gov.cn 2026-12-11 2026年全国粮食产量14446.9亿斤、单产402.7公斤/亩",
+    "gov.cn 2026-12-12 2026年中央经济工作会议侧记"
+  ],
+  "note": "见闻更新如实记录上期截稿后 2026-12-06 落地的青墨刊印 1.3.0 / 1.3.1 与本周 2026-12-09 落地的「夜读」频道及 1.4.1；粮食产量与创新集群数字均按中国政府网公开报道原文引用。",
+  "music": {
+    "title": "雨",
+    "artistTag": "昔日烬",
+    "rightsBasis": "User explicitly confirmed in this task on 2026-10-17 that 憩、柱、雨、岚、终 are their originals and authorized their use. See music-library.json. Earlier CLAUDE_HANDOFF.md entry 2026-10-11 also identifies 雨 as user-original. No public-domain or CC license claim.",
+    "sourceSnapshot": "music/雨.mp3",
+    "sourceSha256": "39e5ff4da91a1ae9f66dfbdb61ad204bbff3ffa56a25c1de97e98f5c515c01e8",
+    "narrationSha256": "07338dc0229a6359fb4bb1b0f17d44f1332eaf76fad1358f96c8c50d0131a9ce",
+    "mix": {
+      "loopCrossfadeSeconds": 3,
+      "fadeInSeconds": 3,
+      "fadeOutSeconds": 5,
+      "musicTargetLUFS": -30,
+      "speechDucking": true,
+      "mixTargetLUFS": -16,
+      "mixTruePeakCeilingDb": -1.5
+    },
+    "output": {
+      "file": "soundtrack-26f03266b9a1.m4a",
+      "sha256": "26f03266b9a1e58e230371f006d5a021d1d1a54c9ba4568cc3e91144c15c5760",
+      "credit": "原创配乐《雨》 · 昔日烬"
+    }
+  }
+}

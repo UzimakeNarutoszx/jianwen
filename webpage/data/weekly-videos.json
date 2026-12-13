@@ -584,6 +584,87 @@
       "video": "assets/weekly-video/2026-W49/episode.mp4",
       "poster": "assets/weekly-video/2026-W49/cover.jpg",
       "captions": "assets/weekly-video/2026-W49/captions.vtt"
+    },
+    {
+      "id": "2026-W50",
+      "number": 9,
+      "title": "从内需首位，到粮食单产首破 400 公斤",
+      "description": "一篇关于中央经济工作会议内需优先的重点文章，青墨刊印与夜读频道的见闻更新，以及今年粮食丰收与创新集群的本周总结。",
+      "weekStart": "2026-12-07",
+      "weekEnd": "2026-12-13",
+      "cutoff": "2026-12-13T10:05:00+08:00",
+      "durationSeconds": 61.53333333333333,
+      "chapters": [
+        {
+          "title": "片头导读",
+          "seconds": 0.0
+        },
+        {
+          "title": "本周重点文章",
+          "seconds": 5.466666666666667
+        },
+        {
+          "title": "本周见闻更新",
+          "seconds": 17.866666666666667
+        },
+        {
+          "title": "大事总结",
+          "seconds": 29.866666666666667
+        },
+        {
+          "title": "片尾来源",
+          "seconds": 51.93333333333333
+        }
+      ],
+      "articles": [
+        {
+          "title": "中央经济工作会议定调2027：内需为何排第一",
+          "url": "jianwen/article.html?id=ai-daily-20261213-1",
+          "date": "2026-12-13"
+        }
+      ],
+      "sources": [
+        {
+          "title": "中央经济工作会议在北京举行 习近平发表重要讲话",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7088335.htm",
+          "date": "2026-12-10"
+        },
+        {
+          "title": "“确保经济工作始终沿着正确方向稳步前进”——2026年中央经济工作会议侧记",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7088580.htm",
+          "date": "2026-12-12"
+        },
+        {
+          "title": "我国粮食再获丰收 连续三年产量超过1.4万亿斤",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7088492.htm",
+          "date": "2026-12-11"
+        },
+        {
+          "title": "向“新”转型，为世界提供发展新范式——中国创新为全球拓展增长空间",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7088263.htm",
+          "date": "2026-12-09"
+        },
+        {
+          "title": "提交 ae2c95b / f6a8496：网站与 App 升级青墨刊印 1.3.0 / 1.3.1",
+          "url": "https://github.com/UzimakeNarutoszx/jianwen/commit/ae2c95b",
+          "date": "2026-12-06"
+        },
+        {
+          "title": "提交 d63d1e1：网站与 App 上线「夜读」频道并推进至 1.4.1",
+          "url": "https://github.com/UzimakeNarutoszx/jianwen/commit/d63d1e1",
+          "date": "2026-12-09"
+        }
+      ],
+      "durationTarget": {
+        "min": 50,
+        "max": 70
+      },
+      "music": "原创配乐《雨》 · 昔日烬",
+      "status": "published",
+      "publishedAt": "2026-12-13T10:04:29.675081+08:00",
+      "video": "assets/weekly-video/2026-W50/episode.mp4",
+      "poster": "assets/weekly-video/2026-W50/cover.jpg",
+      "captions": "assets/weekly-video/2026-W50/captions.vtt"
     }
   ],
   "upcoming": null
