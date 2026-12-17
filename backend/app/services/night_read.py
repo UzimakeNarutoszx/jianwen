@@ -445,30 +445,30 @@ def sync_night_read(
     *,
     rss_urls: list[str] | tuple[str, ...] | None = None,
 ) -> NightRead | None:
-    """同步昨日夜读：优先 RSS 原文，未命中则降级 AI 整理。"""
+    """同步夜读（非日更）：优先抓 RSS 新期原文；无新期时保留库里已有夜读及音频，仅空库冷启动时走 AI 兜底。"""
     selected_content_date = content_date or get_content_date()
     yesterday = target_read_date(selected_content_date)
 
     existing = db.query(NightRead).filter(NightRead.read_date == yesterday).first()
+    latest = (
+        existing
+        or db.query(NightRead)
+        .filter(NightRead.read_date <= yesterday)
+        .order_by(NightRead.read_date.desc())
+        .first()
+    )
     has_rss = bool(configured_rss_urls(rss_urls))
-    if existing is not None:
-        if existing.source_mode == "rss" or not has_rss:
-            return existing
+    if existing is not None and (existing.source_mode == "rss" or not has_rss):
+        return existing
 
     payload = fetch_night_read_from_rss(yesterday, selected_content_date, rss_urls=rss_urls)
-    if payload is None and existing is None:
-        recent_rows = (
-            db.query(NightRead.title)
-            .filter(NightRead.read_date < yesterday)
-            .order_by(NightRead.read_date.desc())
-            .limit(7)
-            .all()
-        )
-        recent_titles = [row[0] for row in recent_rows if row and row[0]]
-        payload = generate_night_read_ai_digest(yesterday, selected_content_date, recent_titles=recent_titles)
+    if payload is None:
+        if latest is not None:
+            return latest
+        payload = generate_night_read_ai_digest(yesterday, selected_content_date)
 
     if payload is None:
-        return existing
+        return latest
     return _upsert_night_read(db, payload)
 
 
@@ -477,12 +477,10 @@ def night_read_is_complete(content_date: date | None = None) -> bool:
     yesterday = target_read_date(selected_content_date)
     try:
         with SessionLocal() as db:
+            if not configured_rss_urls():
+                return db.query(NightRead.id).first() is not None
             row = db.query(NightRead).filter(NightRead.read_date == yesterday).first()
-            if row is None:
-                return False
-            if row.source_mode == "rss":
-                return True
-            return not configured_rss_urls()
+            return row is not None and row.source_mode == "rss"
     except Exception:
         logger.exception("Failed to check night read status for %s", yesterday)
         return False
@@ -538,30 +536,21 @@ def read_latest_night_read(db: Session, content_date: date | None = None) -> Nig
     )
 
 
-def read_night_read_audio(content_date: date, expected_read_date: date) -> dict:
-    """只读 <UPLOAD_DIR>/tts/<content_date>/night-read/manifest.json。"""
-    manifest_path = Path(settings.UPLOAD_DIR) / "tts" / content_date.isoformat() / "night-read" / "manifest.json"
-    empty = {
-        "ready": False,
-        "voices": list(DEFAULT_AUDIO_VOICES),
-        "audio": {},
-        "generated_at": None,
-        "duration": None,
-    }
+def _parse_night_read_manifest(manifest_path: Path, expected_read_date: date | None = None) -> dict | None:
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return empty
+        return None
     if not isinstance(manifest, dict):
-        return empty
+        return None
 
     manifest_read_date = str(manifest.get("read_date") or "")
-    if manifest_read_date and manifest_read_date != expected_read_date.isoformat():
-        return empty
+    if expected_read_date and manifest_read_date and manifest_read_date != expected_read_date.isoformat():
+        return None
 
     raw_audio = manifest.get("audio")
     if not isinstance(raw_audio, dict):
-        return empty
+        return None
     tracks: dict[str, dict] = {}
     for voice_id, info in raw_audio.items():
         if not isinstance(info, dict) or not info.get("url"):
@@ -572,7 +561,7 @@ def read_night_read_audio(content_date: date, expected_read_date: date) -> dict:
             "duration": float(duration) if isinstance(duration, (int, float)) else None,
         }
     if not tracks:
-        return empty
+        return None
 
     raw_voices = manifest.get("voices")
     voices: list[dict[str, str]] = []
@@ -590,4 +579,32 @@ def read_night_read_audio(content_date: date, expected_read_date: date) -> dict:
         "audio": tracks,
         "generated_at": str(manifest.get("generated_at")) if manifest.get("generated_at") else None,
         "duration": first_track.get("duration"),
+    }
+
+
+def read_night_read_audio(content_date: date, expected_read_date: date) -> dict:
+    """优先读永久保留目录 <UPLOAD_DIR>/tts/night-read/<read_date>/manifest.json，兼容旧日期目录。"""
+    tts_root = Path(settings.UPLOAD_DIR) / "tts"
+    candidates = [
+        tts_root / "night-read" / expected_read_date.isoformat() / "manifest.json",
+        tts_root / content_date.isoformat() / "night-read" / "manifest.json",
+    ]
+    for path in candidates:
+        parsed = _parse_night_read_manifest(path, expected_read_date=expected_read_date)
+        if parsed is not None:
+            return parsed
+
+    archive_root = tts_root / "night-read"
+    if archive_root.is_dir():
+        for folder in sorted((d for d in archive_root.iterdir() if d.is_dir()), reverse=True):
+            parsed = _parse_night_read_manifest(folder / "manifest.json", expected_read_date=None)
+            if parsed is not None:
+                return parsed
+
+    return {
+        "ready": False,
+        "voices": list(DEFAULT_AUDIO_VOICES),
+        "audio": {},
+        "generated_at": None,
+        "duration": None,
     }

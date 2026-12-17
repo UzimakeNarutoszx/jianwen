@@ -350,25 +350,24 @@ def load_night_read():
 
 
 def generate_night_read(day, date, wanted_voices, force=False):
-    """为昨日夜读合成舒缓语速 mp3，输出到 <day>/night-read/manifest.json。"""
+    """为当前夜读合成舒缓语速 mp3，永久保存到 <out>/night-read/<read_date>/manifest.json（不随日更目录清理）。"""
     data = load_night_read()
     if not data or not data.get("paragraphs"):
-        log("昨日夜读文稿为空，跳过夜读合成")
+        log("夜读文稿为空，跳过夜读合成")
         return False
 
-    read_date = str(data.get("read_date") or "")
-    content_date = str(data.get("content_date") or date)
-    if content_date != date:
-        log(f"夜读 content_date={content_date} 与目标 {date} 不一致，跳过")
+    read_date = str(data.get("read_date") or date)
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", read_date):
+        log(f"夜读 read_date={read_date} 格式异常，跳过")
         return False
 
-    nr_dir = day / "night-read"
+    nr_dir = day.parent / "night-read" / read_date
     manifest_path = nr_dir / "manifest.json"
     if manifest_path.exists() and not force:
         try:
             existing = json.loads(manifest_path.read_text(encoding="utf-8"))
             if existing.get("read_date") == read_date and existing.get("audio"):
-                log(f"夜读 manifest 已存在（{read_date}），跳过")
+                log(f"夜读永久音频已存在（{read_date}），保留并跳过")
                 return True
         except (OSError, ValueError):
             pass
@@ -396,7 +395,7 @@ def generate_night_read(day, date, wanted_voices, force=False):
             out = nr_dir / f"{voice_id}.mp3"
             concat_mp3(parts, out, gap_seconds=NIGHT_READ_GAP)
             audio[voice_id] = {
-                "url": f"/uploads/tts/{date}/night-read/{voice_id}.mp3?v={digest(out)}",
+                "url": f"/uploads/tts/night-read/{read_date}/{voice_id}.mp3?v={digest(out)}",
                 "duration": probe_duration(out),
             }
             log(f"  夜读 {voice_id}: {audio[voice_id]['duration']}s（{time.time() - t0:.1f}s）")

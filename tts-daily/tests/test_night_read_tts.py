@@ -53,14 +53,21 @@ class NightReadServerTtsTest(unittest.TestCase):
                 ok = gs.generate_night_read(day, "2026-12-09", {"jianwen"})
 
             self.assertTrue(ok)
-            manifest_path = day / "night-read" / "manifest.json"
+            manifest_path = Path(tmpdir) / "night-read" / "2026-12-08" / "manifest.json"
             self.assertTrue(manifest_path.exists())
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertEqual(manifest["read_date"], "2026-12-08")
             self.assertEqual(manifest["date"], "2026-12-09")
             self.assertIn("jianwen", manifest["audio"])
             self.assertEqual(manifest["audio"]["jianwen"]["duration"], 186.4)
-            self.assertTrue(manifest["audio"]["jianwen"]["url"].startswith("/uploads/tts/2026-12-09/night-read/jianwen.mp3?v="))
+            self.assertTrue(manifest["audio"]["jianwen"]["url"].startswith("/uploads/tts/night-read/2026-12-08/jianwen.mp3?v="))
+
+            # prune() 只清理 YYYY-MM-DD 目录，永久保留 night-read/ 音频
+            for old_day in ("2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"):
+                (Path(tmpdir) / old_day).mkdir(parents=True, exist_ok=True)
+            gs.prune(Path(tmpdir), keep=2)
+            self.assertTrue(manifest_path.exists())
+            self.assertFalse((Path(tmpdir) / "2026-12-06").exists())
 
 
 if __name__ == "__main__":
