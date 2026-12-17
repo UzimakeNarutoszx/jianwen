@@ -335,8 +335,17 @@ def _extract_json_object(raw_text: str) -> dict:
     return parsed
 
 
-def generate_night_read_ai_digest(read_date: date, content_date: date) -> NightReadPayload | None:
+def generate_night_read_ai_digest(
+    read_date: date,
+    content_date: date,
+    recent_titles: list[str] | tuple[str, ...] | None = None,
+) -> NightReadPayload | None:
     """降级通道：按「人民日报夜读」温暖克制的专栏风格，生成昨日主题精读文稿。"""
+    avoid_clause = ""
+    if recent_titles:
+        joined = "、".join(f"《{t}》" for t in recent_titles[:7] if t)
+        if joined:
+            avoid_clause = f"5. 近期已写过 {joined}，请换一个全新切口与标题，严禁重复或套用相似句式。\n"
     prompt = (
         f"请为 {read_date.strftime('%Y年%m月%d日')} 撰写一篇「夜读」专栏精读文稿，供读者次日清晨听读。\n"
         "风格要求：\n"
@@ -344,6 +353,7 @@ def generate_night_read_ai_digest(read_date: date, content_date: date) -> NightR
         "2. 主题围绕普通人的日常成长、心态调适、专注做事、人际相处或生活节奏，切口具体，有洞察有余味。\n"
         "3. 禁止虚构真实新闻事件或伪造名人未说过的话。\n"
         "4. 全文 5-7 个自然段，每段 120-200 字，总字数 800-1100 字，适合朗读。\n"
+        f"{avoid_clause}"
         "严格只输出一个 JSON 对象，不要附加任何解释：\n"
         '{"title": "10-22字有温度的标题", "summary": "35-65字导语", "paragraphs": ["段落1", "段落2", "..."]}'
     )
@@ -447,7 +457,15 @@ def sync_night_read(
 
     payload = fetch_night_read_from_rss(yesterday, selected_content_date, rss_urls=rss_urls)
     if payload is None and existing is None:
-        payload = generate_night_read_ai_digest(yesterday, selected_content_date)
+        recent_rows = (
+            db.query(NightRead.title)
+            .filter(NightRead.read_date < yesterday)
+            .order_by(NightRead.read_date.desc())
+            .limit(7)
+            .all()
+        )
+        recent_titles = [row[0] for row in recent_rows if row and row[0]]
+        payload = generate_night_read_ai_digest(yesterday, selected_content_date, recent_titles=recent_titles)
 
     if payload is None:
         return existing

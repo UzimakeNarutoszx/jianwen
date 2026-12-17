@@ -560,6 +560,15 @@ class RouteTests(BreakingNewsTestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    def test_non_ccp_democratic_party_plenums_are_ignored(self) -> None:
+        samples = [
+            "台盟十一届五中全会在京召开。台湾民主自治同盟第十一届中央委员会第五次全体会议12月15日在北京开幕。",
+            "民盟十三届四中全会12月12日在京开幕，中国民主同盟第十三届中央委员会第四次全体会议审议工作报告。",
+            "共青团第十九届中央委员会第三次全体会议12月10日在京举行。",
+        ]
+        for text in samples:
+            self.assertIsNone(breaking_news.confirm_event(text, date(2026, 12, 16)), text)
+
 
 if __name__ == "__main__":
     unittest.main()

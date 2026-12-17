@@ -140,11 +140,14 @@ export default {
   justify-content: center;
   height: 56rpx;
   min-height: 56rpx;
+  padding: 0 88rpx;
   margin-bottom: 32rpx;
+  box-sizing: border-box;
 }
 
 .nav-title {
-  padding: 0 76rpx;
+  display: block;
+  width: 100%;
   color: #1A2B2F;
   font-size: 32rpx;
   line-height: 56rpx;

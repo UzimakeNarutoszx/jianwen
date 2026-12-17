@@ -56,11 +56,23 @@ SOURCE_FEEDS = (
 )
 
 _NUM = r"[一二三四五六七八九十0-9]+"
+# 民主党派与群团组织同样召开“第X届中央委员会第Y次全体会议 / X届Y中全会”，绝不能被误识别为中共中央全会。
+_NON_CCP_ORG_PATTERN = re.compile(
+    r"(?:台湾民主自治同盟|台盟|中国国民党革命委员会|民革|中国民主同盟|民盟|"
+    r"中国民主建国会|民建|中国民主促进会|民进|中国农工民主党|农工党|"
+    r"中国致公党|致公党|九三学社|中国共产主义青年团|共青团|团中央|"
+    r"全国总工会|中华全国总工会|全国妇联|中华全国妇女联合会|全国工商联|"
+    r"中华全国工商业联合会|中国侨联|全国台联|全国青联|全国学联|中国残联|中国科协|中国文联|中国作协)"
+)
 # 会议类型与名称识别规则，参考旧版 PATTERNS，按“完整名 → 简称”的顺序匹配。
 MEETING_PATTERNS = (
     (
         "中央全会",
-        re.compile(rf"(?:中国共产党)?第(?P<term>{_NUM})届(?:中国共产党)?中央委员会第(?P<session>{_NUM})次全体会议"),
+        re.compile(rf"(?:中国共产党|中共)第(?P<term>{_NUM})届(?:中国共产党)?中央委员会第(?P<session>{_NUM})次全体会议"),
+    ),
+    (
+        "中央全会",
+        re.compile(rf"第(?P<term>{_NUM})届中国共产党中央委员会第(?P<session>{_NUM})次全体会议"),
     ),
     ("中央全会", re.compile(rf"第?(?P<term>{_NUM})届第?(?P<session>{_NUM})中全会")),
     ("全国党代会", re.compile(rf"中国共产党第(?P<session>{_NUM})次全国代表大会")),
@@ -256,15 +268,27 @@ def _event_name_from_match(event_type: str, match: re.Match[str], reference: dat
     return f"{reference.year}年{event_type}"
 
 
+def _is_non_ccp_plenum(text: str, start: int) -> bool:
+    """命中“X届Y中全会”前紧邻民主党派或群团组织名时，不属于中共中央全会。"""
+    prefix = text[max(0, start - 24):start]
+    last_non_ccp = None
+    for m in _NON_CCP_ORG_PATTERN.finditer(prefix):
+        last_non_ccp = m
+    if last_non_ccp is None:
+        return False
+    tail = prefix[last_non_ccp.end():]
+    return "中国共产党" not in tail and "中共" not in tail
+
+
 def _find_meeting(text: str, reference: date) -> tuple[str, str] | None:
-    """返回 (会议全名, 会议类型)；同一段文字按规则表顺序只认第一个匹配。"""
+    """返回 (会议全名, 会议类型)；同一段文字按规则表顺序只认第一个有效匹配。"""
     for event_type, pattern in MEETING_PATTERNS:
-        match = pattern.search(text)
-        if match is None:
-            continue
-        name = _event_name_from_match(event_type, match, reference)
-        if name:
-            return name, event_type
+        for match in pattern.finditer(text):
+            if event_type == "中央全会" and _is_non_ccp_plenum(text, match.start()):
+                continue
+            name = _event_name_from_match(event_type, match, reference)
+            if name:
+                return name, event_type
     return None
 
 
