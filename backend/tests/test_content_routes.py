@@ -141,44 +141,88 @@ class ContentRouteTests(unittest.TestCase):
         self.assertEqual(keyword_answer.sources, "job source")
         self.assertEqual(fallback_answer.answer, "fallback answer")
 
-    def test_daily_quote_is_deterministic_and_non_repeating_per_cycle(self) -> None:
+    def test_daily_quote_marks_used_on_and_auto_expands_when_exhausted(self) -> None:
+        from unittest.mock import patch
+        import json
+        from app.services import daily_quotes as dq_service
+        from services.ai import AIResult
+
         with self.Session() as db:
             db.add_all(
                 [
                     DailyQuote(
-                        quote_id=f"q{i}",
-                        text=f"Quote {i}",
-                        source_title=f"Source {i}",
-                        source_type="classical" if i % 2 else "red",
+                        quote_id="q1",
+                        text="知行合一。",
+                        source_title="《传习录》",
+                        source_author="王阳明",
+                        source_type="ancient",
                         theme="求真",
-                        plain_explanation=f"Plain {i}",
-                        today_connection=f"Today {i}",
-                        sort_order=i,
-                    )
-                    for i in range(1, 11)
+                        plain_explanation="懂得道理要落在行动上。",
+                        today_connection="看懂政策后可对照自身计划。",
+                        sort_order=1,
+                    ),
+                    DailyQuote(
+                        quote_id="q2",
+                        text="实事求是。",
+                        source_title="《改造我们的学习》",
+                        source_author="毛泽东",
+                        source_type="red",
+                        theme="求真",
+                        plain_explanation="从事实出发做判断。",
+                        today_connection="先核对公开依据再下结论。",
+                        sort_order=2,
+                    ),
                 ]
             )
             db.commit()
 
-            # 同一天重复请求返回完全一致
-            first = content.get_daily_quote("2026-07-03", db)
-            second = content.get_daily_quote("2026-07-03", db)
-            self.assertEqual(first.quote_id, second.quote_id)
+            # 第 1 天抽取并写入 used_on，同一天重复请求保持不变
+            d1_first = content.get_daily_quote("2026-07-01", db)
+            d1_second = content.get_daily_quote("2026-07-01", db)
+            self.assertEqual(d1_first.quote_id, d1_second.quote_id)
+            self.assertEqual(d1_first.used_on, date(2026, 7, 1))
 
-            # 同一轮连续 10 天覆盖全部 10 条且零重复
-            base = date(2026, 7, 1)
-            cycle_start = date.fromordinal((base.toordinal() // 10) * 10)
-            seen = [
-                content.get_daily_quote((cycle_start + timedelta(days=offset)).isoformat(), db).quote_id
-                for offset in range(10)
-            ]
-            self.assertEqual(len(seen), 10)
-            self.assertEqual(len(set(seen)), 10)
+            # 第 2 天抽取剩余那 1 条，绝不重复
+            d2 = content.get_daily_quote("2026-07-02", db)
+            self.assertNotEqual(d2.quote_id, d1_first.quote_id)
+            self.assertEqual(d2.used_on, date(2026, 7, 2))
 
-            # 跨轮边界相邻两天不重复
-            prev_day = content.get_daily_quote((cycle_start + timedelta(days=9)).isoformat(), db).quote_id
-            next_day = content.get_daily_quote((cycle_start + timedelta(days=10)).isoformat(), db).quote_id
-            self.assertNotEqual(prev_day, next_day)
+            # 第 3 天未用池已空：自动调用 AI 扩池，过滤掉重复项，只入库新名言并分配给第 3 天
+            ai_payload = json.dumps(
+                [
+                    {
+                        "text": "知行合一。",  # 与库内重复，必须被过滤
+                        "source_title": "《传习录》",
+                        "source_author": "王阳明",
+                        "source_type": "ancient",
+                        "theme": "求真",
+                        "plain_explanation": "重复项。",
+                        "today_connection": "重复项。",
+                    },
+                    {
+                        "text": "敏于事而慎于言。",
+                        "source_title": "《论语·学而》",
+                        "source_author": "孔子及其弟子",
+                        "source_type": "classical",
+                        "theme": "修身",
+                        "plain_explanation": "做事敏捷勤勉，说话审慎有据。",
+                        "today_connection": "公共讨论应先查证再发声。",
+                    },
+                ],
+                ensure_ascii=False,
+            )
+            with patch.object(dq_service, "ask_ai", return_value=AIResult(text=ai_payload, raw={})) as mocked_ai:
+                d3 = content.get_daily_quote("2026-07-03", db)
+                self.assertEqual(mocked_ai.call_count, 1)
+
+            self.assertEqual(d3.text, "敏于事而慎于言。")
+            self.assertEqual(d3.used_on, date(2026, 7, 3))
+            self.assertEqual(db.query(DailyQuote).count(), 3)
+
+            # 第 4 天池再次为空且 AI 故障时，平稳兜底不报错
+            with patch.object(dq_service, "ask_ai", side_effect=RuntimeError("network down")):
+                d4 = content.get_daily_quote("2026-07-04", db)
+                self.assertIsNotNone(d4)
 
     def test_personalized_today_prioritizes_followed_topics_and_marks_viewed(self) -> None:
         with self.Session() as db:

@@ -34,6 +34,7 @@ def init_database() -> None:
     Base.metadata.create_all(bind=engine)
     ensure_user_profile_columns()
     ensure_user_token_version_column()
+    ensure_daily_quote_columns()
     ensure_classic_chapter_columns()
     with SessionLocal() as db:
         if settings.SEED_CONTENT_ON_STARTUP:
@@ -62,6 +63,18 @@ def ensure_user_token_version_column() -> None:
         columns = table_columns(connection, "users")
         if "token_version" not in columns:
             connection.execute(text("ALTER TABLE users ADD COLUMN token_version INT NOT NULL DEFAULT 0"))
+
+
+def ensure_daily_quote_columns() -> None:
+    """Add used_on tracking column for daily_quotes so used quotes are recorded persistently."""
+    with engine.begin() as connection:
+        columns = table_columns(connection, "daily_quotes")
+        if "used_on" not in columns:
+            connection.execute(text("ALTER TABLE daily_quotes ADD COLUMN used_on DATE NULL"))
+            try:
+                connection.execute(text("CREATE UNIQUE INDEX uq_daily_quote_used_on ON daily_quotes (used_on)"))
+            except Exception:
+                logger.warning("Could not create unique index uq_daily_quote_used_on", exc_info=True)
 
 
 def ensure_classic_chapter_columns() -> None:

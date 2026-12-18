@@ -1,5 +1,4 @@
 from datetime import date, datetime, timedelta
-import random
 import difflib
 import json
 import logging
@@ -34,6 +33,7 @@ from app.models.reading import ArticleReadingDay
 from app.models.user import User
 from app.services.breaking_news import active_breaking_news, card_payload
 from app.services.daily_articles import AI_ARTICLE_ID_PREFIX, get_content_date, read_daily_articles
+from app.services.daily_quotes import pick_or_assign_daily_quote
 from app.services.night_read import read_latest_night_read, read_night_read_audio
 from app.schemas.content import (
     AiAnswerRequest,
@@ -1005,34 +1005,6 @@ def list_breaking_news(db: Session = Depends(get_db)) -> list[dict]:
     return [card_payload(row) for row in active_breaking_news(db)]
 
 
-def _pick_daily_quote(quotes: list[DailyQuote], selected_date: date) -> DailyQuote:
-    """按轮次确定性洗牌：整轮 N 天内绝不重复、每天风格随机、跨月跨年不跳号撞车。"""
-    n = len(quotes)
-    if n == 1:
-        return quotes[0]
-
-    day_index = selected_date.toordinal()
-    cycle, pos = divmod(day_index, n)
-
-    def _shuffled_indices(cycle_num: int) -> list[int]:
-        order = list(range(n))
-        random.Random(f"jianwen-daily-quote-v2:{cycle_num}").shuffle(order)
-        return order
-
-    order = _shuffled_indices(cycle)
-    # 防止新一轮首日恰好撞上上一轮末日
-    if pos == 0:
-        prev_last = _shuffled_indices(cycle - 1)[-1]
-        if order[0] == prev_last:
-            order[0], order[1] = order[1], order[0]
-    elif pos == 1:
-        prev_last = _shuffled_indices(cycle - 1)[-1]
-        if order[0] == prev_last:
-            order[0], order[1] = order[1], order[0]
-
-    return quotes[order[pos]]
-
-
 @router.get("/daily-quote", response_model=DailyQuoteResponse)
 def get_daily_quote(
     date_value: str | None = Query(default=None, alias="date"),
@@ -1046,16 +1018,10 @@ def get_daily_quote(
     else:
         selected_date = today_cn()
 
-    quotes = (
-        db.query(DailyQuote)
-        .filter(DailyQuote.is_active.is_(True))
-        .order_by(DailyQuote.sort_order, DailyQuote.id)
-        .all()
-    )
-    if not quotes:
+    quote = pick_or_assign_daily_quote(db, selected_date)
+    if quote is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="暂无每日金句")
-
-    return _pick_daily_quote(quotes, selected_date)
+    return quote
 
 
 @router.get("/ask/prompts", response_model=AiPromptResponse)
