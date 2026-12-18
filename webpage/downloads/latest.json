@@ -3,8 +3,8 @@
   "versionCode": 121,
   "apkUrl": "http://8.147.110.194/downloads/jianwen-1.1.11.apk",
   "notes": "锁屏/后台播放改为原生前台服务，支持断点续播；建议所有安卓用户更新。",
-  "wgtUrl": "http://8.147.110.194/downloads/jianwen-1.4.2.wgt",
-  "wgtVersionCode": 132,
+  "wgtUrl": "http://8.147.110.194/downloads/jianwen-1.4.3.wgt",
+  "wgtVersionCode": 133,
   "wgtBaseVersionCode": 121,
-  "wgtNotes": "见闻 1.4.2：加固夜读详情页顶栏居中布局防止返回按钮与标题重叠；后端同步修复大事报道误识别民主党派全会及夜读标题重复问题。"
+  "wgtNotes": "见闻 1.4.3：修复夜读详情页点击播放按钮无响应的问题，App 端改用原生后台音频管理器起播并修正前台保活传参。"
 }

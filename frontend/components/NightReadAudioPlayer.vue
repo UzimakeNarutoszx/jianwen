@@ -73,6 +73,7 @@ export default {
     return {
       voiceId: '',
       playing: false,
+      loading: false,
       currentTime: 0,
       knownDuration: 0,
       sliderValue: 0,
@@ -127,6 +128,7 @@ export default {
     statusText() {
       if (this.playError) return this.playError
       if (!this.ready) return '夜读音频正在生成，可先阅读下方文稿'
+      if (this.loading) return '正在缓冲音频…'
       if (this.playing) return '正在收听'
       return '点击播放，静心听读'
     }
@@ -138,14 +140,16 @@ export default {
         this.initVoice()
         if (!this.ready) {
           this.stopPlayback(false)
-        } else if (this.audio && this.currentTrack && this.loadedUrl !== this.currentTrack.url) {
-          this.loadTrack(false)
+        } else if (this.audio && this.currentTrack && this.loadedUrl && this.loadedUrl !== this.currentTrack.url) {
+          this.loadTrack(this.playing)
         }
       }
     }
   },
   created() {
     this.audio = null
+    this.isAppAudio = false
+    this.pendingPlay = false
     this.loadedUrl = ''
     this.initVoice()
   },
@@ -164,23 +168,56 @@ export default {
     },
     ensureAudio() {
       if (this.audio) return this.audio
-      const ctx = uni.createInnerAudioContext()
-      ctx.autoplay = false
-      ctx.obeyMuteSwitch = false
+      let ctx = null
+      // #ifdef APP-PLUS
+      if (typeof uni.getBackgroundAudioManager === 'function') {
+        ctx = uni.getBackgroundAudioManager()
+        this.isAppAudio = true
+        try { ctx.stop() } catch (e) {}
+      }
+      // #endif
+      if (!ctx) {
+        ctx = uni.createInnerAudioContext()
+        ctx.autoplay = false
+        ctx.obeyMuteSwitch = false
+        this.isAppAudio = false
+      }
+      if (typeof ctx.onCanplay === 'function') {
+        ctx.onCanplay(() => {
+          this.loading = false
+          if (this.pendingPlay && !this.isAppAudio) {
+            this.pendingPlay = false
+            try { ctx.play() } catch (e) {}
+          }
+        })
+      }
+      if (typeof ctx.onWaiting === 'function') {
+        ctx.onWaiting(() => {
+          if (this.playing || this.pendingPlay) this.loading = true
+        })
+      }
       ctx.onPlay(() => {
+        this.loading = false
+        this.pendingPlay = false
         this.playing = true
         this.playError = ''
-        startPlaybackService({ title: this.title || '人民日报夜读', subtitle: '夜读收听中' })
+        startPlaybackService(this.title || '人民日报夜读', '见闻 · 夜读')
       })
       ctx.onPause(() => {
+        this.loading = false
+        this.pendingPlay = false
         this.playing = false
         stopPlaybackService()
       })
       ctx.onStop(() => {
+        this.loading = false
+        this.pendingPlay = false
         this.playing = false
         stopPlaybackService()
       })
       ctx.onEnded(() => {
+        this.loading = false
+        this.pendingPlay = false
         this.playing = false
         this.currentTime = this.duration
         this.sliderValue = 1000
@@ -194,9 +231,12 @@ export default {
         this.currentTime = cur
         this.sliderValue = dur > 0 ? Math.min(1000, Math.max(0, Math.round((cur / dur) * 1000))) : 0
       })
-      ctx.onError(() => {
+      ctx.onError((err) => {
+        this.loading = false
+        this.pendingPlay = false
         this.playing = false
-        this.playError = '音频加载失败，请稍后重试'
+        const detail = err && (err.errMsg || err.message) ? String(err.errMsg || err.message) : ''
+        this.playError = detail ? '音频加载失败，请检查网络后重试' : '音频加载失败，请稍后重试'
         stopPlaybackService()
       })
       this.audio = ctx
@@ -210,17 +250,35 @@ export default {
       this.knownDuration = Number(this.currentTrack.duration) || 0
       this.sliderValue = 0
       this.loadedUrl = this.currentTrack.url
+      if (this.isAppAudio) {
+        if (!autoplay) {
+          this.loadedUrl = ''
+          return
+        }
+        this.loading = true
+        this.pendingPlay = true
+        ctx.title = this.title || '人民日报夜读'
+        ctx.singer = '见闻'
+        ctx.epname = '人民日报夜读'
+        startPlaybackService(this.title || '人民日报夜读', `声音：${this.voiceLabel}`)
+        ctx.src = this.currentTrack.url
+        try { ctx.play() } catch (e) {}
+        return
+      }
+      ctx.autoplay = !!autoplay
+      this.loading = !!autoplay
+      this.pendingPlay = !!autoplay
       ctx.src = this.currentTrack.url
       if (autoplay) {
-        updatePlaybackService({ title: this.title || '人民日报夜读', subtitle: `声音：${this.voiceLabel}` })
-        ctx.play()
+        updatePlaybackService(this.title || '人民日报夜读', `声音：${this.voiceLabel}`)
+        try { ctx.play() } catch (e) {}
       }
     },
     togglePlay() {
       if (!this.ready) return
       const ctx = this.ensureAudio()
       if (this.playing) {
-        ctx.pause()
+        try { ctx.pause() } catch (e) {}
         return
       }
       if (!this.loadedUrl || this.loadedUrl !== this.currentTrack.url) {
@@ -228,11 +286,17 @@ export default {
         return
       }
       if (this.duration > 0 && this.currentTime >= this.duration - 0.5) {
-        ctx.seek(0)
+        if (this.isAppAudio) {
+          this.loadTrack(true)
+          return
+        }
+        try { ctx.seek(0) } catch (e) {}
         this.currentTime = 0
         this.sliderValue = 0
       }
-      ctx.play()
+      this.loading = true
+      this.pendingPlay = true
+      try { ctx.play() } catch (e) { this.loadTrack(true) }
     },
     onVoiceChange(event) {
       const idx = Number(event && event.detail ? event.detail.value : -1)
@@ -269,6 +333,8 @@ export default {
       if (this.audio) {
         try { this.audio.stop() } catch (e) {}
       }
+      this.loading = false
+      this.pendingPlay = false
       this.playing = false
       if (clearError) this.playError = ''
       stopPlaybackService()
@@ -277,9 +343,13 @@ export default {
       stopPlaybackService()
       if (!this.audio) return
       try { this.audio.stop() } catch (e) {}
-      try { this.audio.destroy() } catch (e) {}
+      if (!this.isAppAudio && typeof this.audio.destroy === 'function') {
+        try { this.audio.destroy() } catch (e) {}
+      }
       this.audio = null
       this.loadedUrl = ''
+      this.loading = false
+      this.pendingPlay = false
       this.playing = false
     }
   }
