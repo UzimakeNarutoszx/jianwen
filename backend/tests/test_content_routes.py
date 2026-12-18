@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, timedelta, datetime
 import unittest
 
 from fastapi import HTTPException
@@ -141,37 +141,44 @@ class ContentRouteTests(unittest.TestCase):
         self.assertEqual(keyword_answer.sources, "job source")
         self.assertEqual(fallback_answer.answer, "fallback answer")
 
-    def test_daily_quote_is_deterministic_for_requested_date(self) -> None:
+    def test_daily_quote_is_deterministic_and_non_repeating_per_cycle(self) -> None:
         with self.Session() as db:
             db.add_all(
                 [
                     DailyQuote(
-                        quote_id="q1",
-                        text="A",
-                        source_title="Source A",
-                        source_type="classical",
+                        quote_id=f"q{i}",
+                        text=f"Quote {i}",
+                        source_title=f"Source {i}",
+                        source_type="classical" if i % 2 else "red",
                         theme="求真",
-                        plain_explanation="A plain",
-                        today_connection="A today",
-                        sort_order=1,
-                    ),
-                    DailyQuote(
-                        quote_id="q2",
-                        text="B",
-                        source_title="Source B",
-                        source_type="red",
-                        theme="奋斗",
-                        plain_explanation="B plain",
-                        today_connection="B today",
-                        sort_order=2,
-                    ),
+                        plain_explanation=f"Plain {i}",
+                        today_connection=f"Today {i}",
+                        sort_order=i,
+                    )
+                    for i in range(1, 11)
                 ]
             )
             db.commit()
 
-            quote = content.get_daily_quote("2026-07-03", db)
+            # 同一天重复请求返回完全一致
+            first = content.get_daily_quote("2026-07-03", db)
+            second = content.get_daily_quote("2026-07-03", db)
+            self.assertEqual(first.quote_id, second.quote_id)
 
-        self.assertEqual(quote.quote_id, "q2")
+            # 同一轮连续 10 天覆盖全部 10 条且零重复
+            base = date(2026, 7, 1)
+            cycle_start = date.fromordinal((base.toordinal() // 10) * 10)
+            seen = [
+                content.get_daily_quote((cycle_start + timedelta(days=offset)).isoformat(), db).quote_id
+                for offset in range(10)
+            ]
+            self.assertEqual(len(seen), 10)
+            self.assertEqual(len(set(seen)), 10)
+
+            # 跨轮边界相邻两天不重复
+            prev_day = content.get_daily_quote((cycle_start + timedelta(days=9)).isoformat(), db).quote_id
+            next_day = content.get_daily_quote((cycle_start + timedelta(days=10)).isoformat(), db).quote_id
+            self.assertNotEqual(prev_day, next_day)
 
     def test_personalized_today_prioritizes_followed_topics_and_marks_viewed(self) -> None:
         with self.Session() as db:
