@@ -665,6 +665,87 @@
       "video": "assets/weekly-video/2026-W50/episode.mp4",
       "poster": "assets/weekly-video/2026-W50/cover.jpg",
       "captions": "assets/weekly-video/2026-W50/captions.vtt"
+    },
+    {
+      "id": "2026-W51",
+      "number": 10,
+      "title": "从三农部署，到高技术制造增长 18.3%",
+      "description": "一篇关于中央农村工作会议部署的重点文章，夜读播控与每日箴言的见闻更新，以及 11 月经济运行与 G20 迈阿密峰会的本周总结。",
+      "weekStart": "2026-12-14",
+      "weekEnd": "2026-12-20",
+      "cutoff": "2026-12-20T16:45:00+08:00",
+      "durationSeconds": 59.13333333333333,
+      "chapters": [
+        {
+          "title": "片头导读",
+          "seconds": 0.0
+        },
+        {
+          "title": "本周重点文章",
+          "seconds": 5.733333333333333
+        },
+        {
+          "title": "本周见闻更新",
+          "seconds": 16.066666666666666
+        },
+        {
+          "title": "大事总结",
+          "seconds": 26.533333333333335
+        },
+        {
+          "title": "片尾来源",
+          "seconds": 49.333333333333336
+        }
+      ],
+      "articles": [
+        {
+          "title": "中央农村工作会议部署2027年“三农”工作，普通人看什么",
+          "url": "jianwen/article.html?id=ai-daily-20261219-1",
+          "date": "2026-12-19"
+        }
+      ],
+      "sources": [
+        {
+          "title": "中央农村工作会议在京召开 习近平对做好“三农”工作作出重要指示",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7089290.htm",
+          "date": "2026-12-18"
+        },
+        {
+          "title": "国家统计局：11月份经济运行总体平稳 向新向优态势明显",
+          "url": "https://www.gov.cn/lianbo/202612/content_7088948.htm",
+          "date": "2026-12-15"
+        },
+        {
+          "title": "习近平圆满结束出席二十国集团领导人第二十一次峰会",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7089193.htm",
+          "date": "2026-12-16"
+        },
+        {
+          "title": "多拉尔宣言（摘译）",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7089122.htm",
+          "date": "2026-12-15"
+        },
+        {
+          "title": "提交 f250d30 / 90e2bdd / b9db0a2：永久留存夜读音频并发布 1.4.2 / 1.4.3",
+          "url": "https://github.com/UzimakeNarutoszx/jianwen/commit/b9db0a2",
+          "date": "2026-12-18"
+        },
+        {
+          "title": "提交 a21db94 / e2ecfd6：每日箴言词库扩至 120 条并持久化轮播日期",
+          "url": "https://github.com/UzimakeNarutoszx/jianwen/commit/e2ecfd6",
+          "date": "2026-12-18"
+        }
+      ],
+      "durationTarget": {
+        "min": 50,
+        "max": 70
+      },
+      "music": "原创配乐《雨》 · 昔日烬",
+      "status": "published",
+      "publishedAt": "2026-12-20T16:43:37.061965+08:00",
+      "video": "assets/weekly-video/2026-W51/episode.mp4",
+      "poster": "assets/weekly-video/2026-W51/cover.jpg",
+      "captions": "assets/weekly-video/2026-W51/captions.vtt"
     }
   ],
   "upcoming": null

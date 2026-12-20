@@ -1,0 +1,42 @@
+{
+  "episode": "2026-W51",
+  "cutoff": "2026-12-20T16:45:00+08:00",
+  "basis": "本期内容来自站点公开文章 ai-daily-20261219-1、ai-daily-20261216-2、ai-daily-20261217-2，仓库提交 f250d30、90e2bdd、b9db0a2、a21db94、e2ecfd6，以及各自引用的中国政府网公开报道与国家统计局发布数据。只写截至采编时已经公开的事实。",
+  "records": [
+    "ai-daily-20261219-1",
+    "ai-daily-20261216-2",
+    "ai-daily-20261217-2",
+    "commit f250d30",
+    "commit 90e2bdd",
+    "commit b9db0a2",
+    "commit a21db94",
+    "commit e2ecfd6",
+    "gov.cn 2026-12-15 国家统计局：11月份经济运行总体平稳 向新向优态势明显",
+    "gov.cn 2026-12-15 多拉尔宣言（摘译）",
+    "gov.cn 2026-12-16 习近平圆满结束出席二十国集团领导人第二十一次峰会",
+    "gov.cn 2026-12-18 中央农村工作会议在京召开 习近平对做好“三农”工作作出重要指示"
+  ],
+  "note": "见闻更新如实记录本周 2026-12-17 至 2026-12-18 落地的夜读音频永久留存与 1.4.2 / 1.4.3 播控修复，以及每日箴言词库扩充至 120 条并持久化使用日期的仓库提交；经济与峰会信息均按中国政府网与国家统计局公开报道引用。",
+  "music": {
+    "title": "雨",
+    "artistTag": "昔日烬",
+    "rightsBasis": "User explicitly confirmed in this task on 2026-10-17 that 憩、柱、雨、岚、终 are their originals and authorized their use. See music-library.json. Earlier CLAUDE_HANDOFF.md entry 2026-10-11 also identifies 雨 as user-original. No public-domain or CC license claim.",
+    "sourceSnapshot": "music/雨.mp3",
+    "sourceSha256": "39e5ff4da91a1ae9f66dfbdb61ad204bbff3ffa56a25c1de97e98f5c515c01e8",
+    "narrationSha256": "78e66d184e64123520ddafebfd33bada7c28a6e4b34309283c5c5647395f30cf",
+    "mix": {
+      "loopCrossfadeSeconds": 3,
+      "fadeInSeconds": 3,
+      "fadeOutSeconds": 5,
+      "musicTargetLUFS": -30,
+      "speechDucking": true,
+      "mixTargetLUFS": -16,
+      "mixTruePeakCeilingDb": -1.5
+    },
+    "output": {
+      "file": "soundtrack-27b16598e933.m4a",
+      "sha256": "27b16598e9339cd9ab63f773a58ef2adf866321fbea168841b82e8dded2dab9f",
+      "credit": "原创配乐《雨》 · 昔日烬"
+    }
+  }
+}
