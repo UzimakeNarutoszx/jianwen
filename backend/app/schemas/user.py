@@ -23,6 +23,14 @@ class RegisterRequest(UserBase):
     password: str = Field(..., min_length=6, max_length=32)
     sms_code: str = Field(..., min_length=6, max_length=6)
 
+    @field_validator("nickname")
+    @classmethod
+    def validate_nickname(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("昵称不能为空")
+        return stripped
+
     @field_validator("sms_code")
     @classmethod
     def validate_sms_code(cls, value: str) -> str:

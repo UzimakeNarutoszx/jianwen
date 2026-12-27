@@ -107,12 +107,13 @@ class AuthRouteIntegrationTests(unittest.TestCase):
         async def scenario():
             async with self._client() as client:
                 headers = {"Authorization": f"Bearer {token}"}
-                with patch.object(ai_service, "_open_request", side_effect=ai_service.AIClientError("offline")), \
+                ok_result = ai_service.AIResult(text="住房政策解读", raw={})
+                with patch.object(content_module, "ask_ai", return_value=ok_result), \
                      patch.object(content_module, "settings", SimpleNamespace(AI_DAILY_QUESTION_LIMIT=1)):
                     first = await client.post("/api/v1/content/ask", json={"question": "住房政策"}, headers=headers)
                     second = await client.post("/api/v1/content/ask", json={"question": "住房政策"}, headers=headers)
                 cleared = await client.delete("/api/v1/profile/ai-records", headers=headers)
-                with patch.object(ai_service, "_open_request", side_effect=ai_service.AIClientError("offline")), \
+                with patch.object(content_module, "ask_ai", return_value=ok_result), \
                      patch.object(content_module, "settings", SimpleNamespace(AI_DAILY_QUESTION_LIMIT=1)):
                     third = await client.post("/api/v1/content/ask", json={"question": "住房政策"}, headers=headers)
                 return first, second, cleared, third

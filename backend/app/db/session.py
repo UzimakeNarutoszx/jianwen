@@ -13,7 +13,7 @@ from app.services.seed_content import seed_content
 
 logger = logging.getLogger(__name__)
 
-engine = create_engine(settings.database_url, pool_pre_ping=True)
+engine = create_engine(settings.database_url, pool_pre_ping=True, pool_recycle=1800)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -79,6 +79,8 @@ def ensure_daily_quote_columns() -> None:
 
 def ensure_classic_chapter_columns() -> None:
     with engine.begin() as connection:
+        if connection.dialect.name != "mysql":
+            return
         rows = connection.execute(text("SHOW COLUMNS FROM classic_book_chapters")).mappings().all()
         columns = {row["Field"]: row for row in rows}
         content_column = columns.get("content")

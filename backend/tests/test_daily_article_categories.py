@@ -183,6 +183,7 @@ class ArticleCategoryMigrationTests(unittest.TestCase):
              patch.object(db_session.Base.metadata, "create_all"), \
              patch.object(db_session, "ensure_user_profile_columns"), \
              patch.object(db_session, "ensure_user_token_version_column"), \
+             patch.object(db_session, "ensure_daily_quote_columns"), \
              patch.object(db_session, "ensure_classic_chapter_columns"), \
              patch.object(db_session, "SessionLocal", self.Session), \
              patch.object(db_session, "seed_content", side_effect=lambda db: calls.append("seed")), \

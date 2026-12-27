@@ -33,10 +33,11 @@ def assert_production_safe(environment: str, secret_key: str, sms_provider: str)
     """Refuse to boot a non-development deployment with development defaults."""
     if is_development_environment(environment):
         return
-    if secret_key == DEFAULT_SECRET_KEY:
+    normalized_secret = (secret_key or "").strip()
+    if normalized_secret == DEFAULT_SECRET_KEY or len(normalized_secret) < 32:
         raise RuntimeError(
-            f"SECRET_KEY is still the built-in development default while ENVIRONMENT={environment!r}. "
-            "Set SECRET_KEY before starting the service."
+            f"SECRET_KEY is missing, too short (<32 chars), or still the built-in development default while ENVIRONMENT={environment!r}. "
+            "Set a strong SECRET_KEY (>=32 chars) before starting the service."
         )
     if (sms_provider or "").strip().lower() == "local":
         raise RuntimeError(

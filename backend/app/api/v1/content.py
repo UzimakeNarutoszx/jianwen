@@ -80,6 +80,7 @@ _UPDATES_OLD_WEEKLY_CAP = 2
 _ASK_CONTEXT_RECENT_LIMIT = 20
 _ASK_CONTEXT_RELATED_LIMIT = 10
 _ASK_CONTEXT_QUESTION_KEYWORD_LIMIT = 6
+_ASK_CONTEXT_CHAR_BUDGET = 16000
 # 一次回答最多回传多少条引用，避免模型大段复述编号时撑大响应。
 _AI_CITATION_LIMIT = 5
 # 回答里的 [n] 标记；编号对应上下文里带 [n] 前缀的文章。
@@ -451,7 +452,7 @@ def _ajin_fallback_answer(question: str) -> AiAnswerResponse:
     return AiAnswerResponse(answer=answer, sources="阿烬本地应急回复；外部 AI 服务恢复后将继续提供完整对话。")
 
 
-def _ensure_ai_quota(db: Session, user: User) -> None:
+def _ensure_ai_quota(db: Session, user: User, usage_date: date | None = None) -> None:
     """Charge one question against today's quota.
 
     The counter lives in ``user_ai_daily_usage`` (not the record rows) and is
@@ -459,7 +460,7 @@ def _ensure_ai_quota(db: Session, user: User) -> None:
     concurrent requests cannot exceed the daily limit.
     """
     try:
-        consume_ai_quota(db, user.id, settings.AI_DAILY_QUESTION_LIMIT)
+        consume_ai_quota(db, user.id, settings.AI_DAILY_QUESTION_LIMIT, usage_date=usage_date)
     except AiQuotaExceeded as exc:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -467,8 +468,9 @@ def _ensure_ai_quota(db: Session, user: User) -> None:
         ) from exc
 
 
-def _save_ai_usage(db: Session, user: User, question: str, answer: str, sources: str | None) -> None:
-    db.add(UserAiUsageRecord(user_id=user.id, question=question, answer=answer, sources=sources))
+def _save_ai_usage(db: Session, user: User | int, question: str, answer: str, sources: str | None) -> None:
+    user_id = user if isinstance(user, int) else user.id
+    db.add(UserAiUsageRecord(user_id=user_id, question=question, answer=answer, sources=sources))
     db.commit()
 
 
@@ -580,9 +582,18 @@ def _select_ask_articles(
 def _ask_context_from_articles(
     selected: list[ContentArticle], linked_article: ContentArticle | None = None
 ) -> dict[str, object]:
-    """把选好的文章渲染成带 [n] 编号的模型上下文。"""
+    """把选好的文章渲染成带 [n] 编号的模型上下文，并控制总字符预算。"""
+    entries: list[str] = []
+    used_chars = 0
+    for index, article in enumerate(selected, start=1):
+        entry = _article_context(article, index=index)
+        if entries and used_chars + len(entry) > _ASK_CONTEXT_CHAR_BUDGET:
+            break
+        entries.append(entry)
+        used_chars += len(entry)
+
     context: dict[str, object] = {
-        "相关文章资料库": [_article_context(article, index=index + 1) for index, article in enumerate(selected)],
+        "相关文章资料库": entries,
         "引用标注要求": (
             "回答中如果某句话依据上面某篇文章，就在句末标注该文章编号，例如 [1]；"
             "同一句引用多篇写成 [1][2]。没有依据的句子不要标注。"
@@ -592,12 +603,13 @@ def _ask_context_from_articles(
         linked_index = next(
             (
                 index + 1
-                for index, article in enumerate(selected)
+                for index, article in enumerate(selected[: len(entries)])
                 if article.article_id == linked_article.article_id
             ),
             None,
         )
-        context["当前关联文章"] = _article_context(linked_article, index=linked_index)
+        if linked_index is not None:
+            context["当前关联文章"] = f"[{linked_index}] {linked_article.title}（详见上方资料库 [{linked_index}]）"
     return context
 
 
@@ -721,6 +733,8 @@ def get_today_audio(db: Session = Depends(get_db)) -> TodayAudioResponse:
 def list_articles(
     category: str | None = Query(default=None),
     q: str | None = Query(default=None),
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
     db: Session = Depends(get_db),
 ) -> list[ContentArticleListResponse]:
     keyword = q.strip() if q else ""
@@ -728,9 +742,9 @@ def list_articles(
         # 搜索页空关键词时的默认「推荐文章」：与发现页「最近更新」同口径（近 7 天每日精选 1 篇）。
         recommended = _discover_updates(db)
         if recommended:
-            return [_article_list_response(article) for article in recommended]
+            return [_article_list_response(article) for article in recommended[offset : offset + limit]]
         fallback = db.query(ContentArticle).order_by(ContentArticle.sort_order, ContentArticle.id).limit(7).all()
-        return [_article_list_response(article) for article in fallback]
+        return [_article_list_response(article) for article in fallback[offset : offset + limit]]
 
     query = db.query(ContentArticle)
     if category:
@@ -745,7 +759,7 @@ def list_articles(
                 ContentArticle.sources.contains(keyword, autoescape=True),
             )
         )
-    articles = query.order_by(ContentArticle.sort_order, ContentArticle.id).all()
+    articles = query.order_by(ContentArticle.sort_order, ContentArticle.id).offset(offset).limit(limit).all()
     return [_article_list_response(article) for article in articles]
 
 
@@ -1010,13 +1024,18 @@ def get_daily_quote(
     date_value: str | None = Query(default=None, alias="date"),
     db: Session = Depends(get_db),
 ) -> DailyQuote:
+    today = today_cn()
     if date_value:
         try:
             selected_date = datetime.strptime(date_value, "%Y-%m-%d").date()
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="date 必须是 YYYY-MM-DD") from exc
+        if selected_date > today:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="date 不能晚于今天")
+        if selected_date < date(2026, 1, 1):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="date 不能早于 2026-01-01")
     else:
-        selected_date = today_cn()
+        selected_date = today
 
     quote = pick_or_assign_daily_quote(db, selected_date)
     if quote is None:
@@ -1058,14 +1077,19 @@ def answer_question(
     if not question:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="问题不能为空")
 
-    _ensure_ai_quota(db, current_user)
+    user_id = current_user.id
     quota_date = today_cn()
+    _ensure_ai_quota(db, current_user, quota_date)
 
     try:
         context_articles, linked_article = _select_ask_articles(db, payload.article_id, question)
         result = ask_ai(question, context=_ask_context_from_articles(context_articles, linked_article))
-    except AIClientError as exc:
-        logger.warning("Ark AI request failed: %s", exc)
+    except Exception as exc:
+        if isinstance(exc, AIClientError):
+            logger.warning("Ark AI request failed: %s", exc)
+        else:
+            logger.exception("Unexpected error during Ark AI request")
+        refund_ai_quota(db, user_id, quota_date)
         fallback = _local_answer(db, question)
         if fallback is None:
             fallback = AiAnswerResponse(
@@ -1075,17 +1099,17 @@ def answer_question(
         elif not fallback.sources:
             # Rule-based answers must not look like AI-generated content.
             fallback = AiAnswerResponse(answer=fallback.answer, sources="见闻本地规则兜底，非 AI 生成")
-        _save_ai_usage(db, current_user, question, fallback.answer, fallback.sources)
+        _save_ai_usage(db, user_id, question, fallback.answer, fallback.sources)
         return fallback
 
-    if not result.text:
+    if not result.text or not result.text.strip():
         # No answer was produced, so the question must not be charged.
-        refund_ai_quota(db, current_user.id, quota_date)
+        refund_ai_quota(db, user_id, quota_date)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="AI 未返回有效回答")
 
     sources = "AI 回答基于公开信息整理，涉及具体办理请以官方来源为准。"
     citations = _citations_from_answer(result.text, context_articles)
-    _save_ai_usage(db, current_user, question, result.text, sources)
+    _save_ai_usage(db, user_id, question, result.text, sources)
     return AiAnswerResponse(
         answer=result.text,
         sources=sources,
@@ -1132,22 +1156,27 @@ def chat_with_ajin(
     if not question:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="问题不能为空")
 
-    _ensure_ai_quota(db, current_user)
+    user_id = current_user.id
     quota_date = today_cn()
+    _ensure_ai_quota(db, current_user, quota_date)
     try:
         result = ask_ajin(question, history=payload.history)
-    except AIClientError as exc:
-        logger.warning("Ajin AI request failed: %s", exc)
+    except Exception as exc:
+        if isinstance(exc, AIClientError):
+            logger.warning("Ajin AI request failed: %s", exc)
+        else:
+            logger.exception("Unexpected error during Ajin AI request")
+        refund_ai_quota(db, user_id, quota_date)
         fallback = _ajin_fallback_answer(question)
-        _save_ai_usage(db, current_user, question, fallback.answer, fallback.sources)
+        _save_ai_usage(db, user_id, question, fallback.answer, fallback.sources)
         return fallback
 
-    if not result.text:
+    if not result.text or not result.text.strip():
         # No answer was produced, so the question must not be charged.
-        refund_ai_quota(db, current_user.id, quota_date)
+        refund_ai_quota(db, user_id, quota_date)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="阿烬没有返回有效回答")
 
-    _save_ai_usage(db, current_user, question, result.text, "阿烬对话")
+    _save_ai_usage(db, user_id, question, result.text, "阿烬对话")
     return AiAnswerResponse(answer=result.text, sources="阿烬的回答仅供交流参考；重要事实请核对可靠来源。")
 
 
@@ -1168,7 +1197,7 @@ def stream_answer_question(
     # 扣费记在这一天，退款也回到这一天（跨 06:00 换日后仍要退对行）。
     quota_date = today_cn()
 
-    _ensure_ai_quota(db, current_user)
+    _ensure_ai_quota(db, current_user, quota_date)
     try:
         context = _build_ask_context(db, payload.article_id, question)
     except Exception:
@@ -1179,12 +1208,23 @@ def stream_answer_question(
     used_sources = "AI 回答基于公开信息整理，涉及具体办理请以官方来源为准。"
     try:
         stream = iter(stream_ask(question, context=context))
-        first_chunk = next(stream)
+        first_chunk = ""
+        for chunk in stream:
+            if chunk:
+                first_chunk += chunk
+                if first_chunk.strip():
+                    break
+        if not first_chunk.strip():
+            raise StopIteration
     except StopIteration:
         _refund_ai_quota(user_id, quota_date)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="AI 未返回有效回答")
-    except AIClientError as exc:
-        logger.warning("Ark AI stream request failed: %s", exc)
+    except Exception as exc:
+        if isinstance(exc, AIClientError):
+            logger.warning("Ark AI stream request failed: %s", exc)
+        else:
+            logger.exception("Unexpected error during Ark AI stream request")
+        _refund_ai_quota(user_id, quota_date)
         fallback = _local_answer(db, question)
         if fallback is None:
             fallback = AiAnswerResponse(
@@ -1225,5 +1265,7 @@ def stream_answer_question(
                 answer = "".join(chunks).strip()
                 if answer:
                     _record_stream_usage(user_id, question, answer, used_sources)
+                else:
+                    _refund_ai_quota(user_id, quota_date)
 
     return StreamingResponse(generate(), media_type="text/plain; charset=utf-8")

@@ -594,13 +594,6 @@ def read_night_read_audio(content_date: date, expected_read_date: date) -> dict:
         if parsed is not None:
             return parsed
 
-    archive_root = tts_root / "night-read"
-    if archive_root.is_dir():
-        for folder in sorted((d for d in archive_root.iterdir() if d.is_dir()), reverse=True):
-            parsed = _parse_night_read_manifest(folder / "manifest.json", expected_read_date=None)
-            if parsed is not None:
-                return parsed
-
     return {
         "ready": False,
         "voices": list(DEFAULT_AUDIO_VOICES),

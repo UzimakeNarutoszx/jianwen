@@ -9,6 +9,7 @@ from app.core.ratelimit import (
     LOGIN_IP,
     LOGIN_PHONE_FAILURE,
     LOGIN_PHONE_LOCK,
+    REGISTER_IP,
     SMS_IP,
     SMS_PHONE_DAILY,
     SMS_PHONE_INTERVAL,
@@ -17,6 +18,7 @@ from app.core.ratelimit import (
     login_failure_key,
     login_ip_key,
     login_lock_key,
+    register_ip_key,
     sms_ip_key,
     sms_phone_daily_key,
     sms_phone_key,
@@ -131,7 +133,20 @@ def send_sms_code(
 
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AuthResponse:
+def register(
+    payload: RegisterRequest,
+    request: Request = None,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    # 老调用方把 db 当成第二个位置参数传进来，按参数类型还原，不当成请求。
+    if isinstance(request, Session):
+        request, db = None, request
+    ip = client_ip(request) if request is not None else "unknown"
+    ip_key = register_ip_key(ip)
+    if limiter.is_limited(ip_key, REGISTER_IP):
+        raise _too_many_requests("当前网络注册请求过于频繁，请稍后再试")
+    limiter.record(ip_key, REGISTER_IP)
+
     if get_user_by_phone(db, payload.phone):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="手机号已注册")
 
@@ -147,10 +162,19 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> AuthRes
     return AuthResponse(access_token=create_access_token(user.id, user.token_version), user=user)
 
 
-def _upsert_sso_user(db: Session, phone: str, nickname: str, password_hash: str, *, bump_token_version: bool = False) -> User:
+def _upsert_sso_user(
+    db: Session,
+    phone: str,
+    nickname: str,
+    password_hash: str,
+    *,
+    bump_token_version: bool = False,
+    allow_password_overwrite: bool = True,
+) -> User:
+    safe_nickname = (nickname or "见闻用户").strip()[:32] or "见闻用户"
     user = get_user_by_phone(db, phone)
     if user is None:
-        user = User(phone=phone, nickname=(nickname or "见闻用户")[:40], password_hash=password_hash)
+        user = User(phone=phone, nickname=safe_nickname, password_hash=password_hash)
         db.add(user)
         try:
             db.commit()
@@ -159,13 +183,18 @@ def _upsert_sso_user(db: Session, phone: str, nickname: str, password_hash: str,
             user = get_user_by_phone(db, phone)
             if user is None:
                 raise
-            user.password_hash = password_hash
+            changed = False
+            if allow_password_overwrite and password_hash and user.password_hash != password_hash:
+                user.password_hash = password_hash
+                changed = True
             if bump_token_version:
                 user.token_version = int(user.token_version or 0) + 1
-            db.commit()
+                changed = True
+            if changed:
+                db.commit()
     else:
         changed = False
-        if password_hash and user.password_hash != password_hash:
+        if allow_password_overwrite and password_hash and user.password_hash != password_hash:
             user.password_hash = password_hash
             changed = True
         if bump_token_version:
@@ -193,10 +222,20 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     limiter.record(ip_key, LOGIN_IP)
 
     user = authenticate_user(db, phone, payload.password)
-    if not user:
+    # 仅在本地尚无该手机号账号时走首次 SSO 同步登录；本地已存在账号（含改过密码或已禁用）
+    # 绝不能用对端旧哈希覆盖本地密码或绕过禁用状态。
+    if not user and get_user_by_phone(db, phone) is None:
         peer = verify_peer_credentials(phone, payload.password)
         if peer and peer.get("phone") == phone and peer.get("password_hash"):
-            user = _upsert_sso_user(db, phone, peer.get("nickname") or "见闻用户", peer["password_hash"])
+            candidate = _upsert_sso_user(
+                db,
+                phone,
+                peer.get("nickname") or "见闻用户",
+                peer["password_hash"],
+                allow_password_overwrite=False,
+            )
+            if candidate.is_active and candidate.password_hash == peer["password_hash"]:
+                user = candidate
     if not user:
         # Every failure looks the same to the caller, so the response cannot be
         # used to tell "unknown phone" from "wrong password".
@@ -254,7 +293,7 @@ class SsoExchangeRequest(BaseModel):
 
 class InternalSyncUserRequest(BaseModel):
     phone: str = Field(..., min_length=11, max_length=11)
-    nickname: str = Field(default="见闻用户", max_length=40)
+    nickname: str = Field(default="见闻用户", max_length=32)
     password_hash: str = Field(..., min_length=20, max_length=255)
     bump_token_version: bool = False
 
@@ -265,7 +304,12 @@ def sso_exchange(payload: SsoExchangeRequest, db: Session = Depends(get_db)) -> 
     peer = verify_peer_token(payload.access_token)
     if not peer or not peer.get("phone") or not peer.get("password_hash"):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="互通凭证已失效，请重新登录")
+    existing = get_user_by_phone(db, peer["phone"])
+    if existing is not None and not existing.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="账号已被禁用")
     user = _upsert_sso_user(db, peer["phone"], peer.get("nickname") or "见闻用户", peer["password_hash"])
+    if not user.is_active:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="账号已被禁用")
     return AuthResponse(access_token=create_access_token(user.id, user.token_version), user=user)
 
 
@@ -285,7 +329,7 @@ def internal_verify_token(payload: SsoExchangeRequest, request: Request, db: Ses
     if token_data is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid token")
     user = db.query(User).filter(User.id == token_data.user_id).first()
-    if user is None or int(user.token_version or 0) != token_data.token_version:
+    if user is None or not user.is_active or int(user.token_version or 0) != token_data.token_version:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid token")
     return {"phone": user.phone, "nickname": user.nickname, "password_hash": user.password_hash}
 

@@ -78,6 +78,102 @@ class SchemaMigrationTests(unittest.TestCase):
         columns = {column["name"] for column in inspect(self.engine).get_columns("sms_code_issues")}
         self.assertEqual(columns, {"id", "phone", "purpose", "issued_at"})
 
+    def test_ensure_classic_chapter_columns_skips_sqlite(self) -> None:
+        from app.db.base import Base
+        Base.metadata.create_all(self.engine)
+        with patch.object(db_session, "engine", self.engine):
+            db_session.ensure_classic_chapter_columns()
+
+
+class ClassicBookFullTextAndSeedTests(unittest.TestCase):
+    def setUp(self) -> None:
+        from app.db.base import Base
+
+        self.engine = create_engine(
+            "sqlite+pysqlite:///:memory:",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        Base.metadata.create_all(self.engine)
+        self.Session = sessionmaker(bind=self.engine)
+
+    def tearDown(self) -> None:
+        from app.db.base import Base
+
+        Base.metadata.drop_all(self.engine)
+        self.engine.dispose()
+
+    def test_classic_fulltext_removes_stale_chapters_after_upsert_preserving_reading_position(self) -> None:
+        from app.models.content import ClassicBook, ClassicBookChapter
+        from app.models.profile import UserReadingPosition
+        from app.models.user import User
+        from app.services import classic_fulltext
+
+        with self.Session() as db:
+            user = User(phone="13800007777", nickname="Reader", password_hash="hash")
+            db.add(user)
+            db.add(ClassicBook(book_id="selected-works-mao", title="毛泽东选集"))
+            db.flush()
+            stale = ClassicBookChapter(book_id="selected-works-mao", title="第一卷", chapter_order=1)
+            db.add(stale)
+            db.flush()
+            db.add(
+                UserReadingPosition(
+                    user_id=user.id,
+                    book_id="selected-works-mao",
+                    chapter_id=stale.id,
+                    scroll_progress=42,
+                )
+            )
+            db.commit()
+
+            new_chapter = classic_fulltext.ChapterSpec(
+                title="中国社会各阶级的分析",
+                summary="摘要",
+                external_url="https://www.qstheory.cn/a.htm",
+                content="正文" * 100,
+            )
+            with patch.object(classic_fulltext, "STATIC_BOOKS", ()), \
+                 patch.object(classic_fulltext, "resolve_qstheory_chapters", return_value={"selected-works-mao": [new_chapter]}), \
+                 patch.object(classic_fulltext, "resolve_embedded_chapters", return_value={}):
+                classic_fulltext.import_classic_full_texts(db)
+
+            pos = db.query(UserReadingPosition).filter(UserReadingPosition.book_id == "selected-works-mao").one()
+            kept = db.query(ClassicBookChapter).filter(ClassicBookChapter.id == pos.chapter_id).one()
+            self.assertEqual(kept.title, "中国社会各阶级的分析")
+
+    def test_seed_content_skips_destructive_reorder_when_fulltext_chapters_exist(self) -> None:
+        from app.models.content import ClassicBook, ClassicBookChapter
+        from app.services import seed_content as seed_mod
+
+        with self.Session() as db:
+            db.add(ClassicBook(book_id="party-constitution", title="中国共产党章程"))
+            db.flush()
+            # 12 full-text chapters (> 4 seed chapters)
+            for idx in range(1, 13):
+                db.add(
+                    ClassicBookChapter(
+                        book_id="party-constitution",
+                        title="总纲" if idx == 1 else f"第{idx}章",
+                        chapter_order=idx,
+                        summary="旧摘要",
+                        content="全文" * 100,
+                    )
+                )
+            db.commit()
+
+            with patch.object(seed_mod, "import_classic_full_texts", return_value=None):
+                seed_mod.seed_content(db)
+
+            chapters = (
+                db.query(ClassicBookChapter)
+                .filter(ClassicBookChapter.book_id == "party-constitution")
+                .order_by(ClassicBookChapter.chapter_order)
+                .all()
+            )
+            self.assertEqual([c.chapter_order for c in chapters], list(range(1, 13)))
+            self.assertNotEqual(chapters[0].summary, "旧摘要")
+
 
 class LegacyTokenTests(unittest.TestCase):
     """Tokens signed before the ``tv`` claim existed must keep working."""

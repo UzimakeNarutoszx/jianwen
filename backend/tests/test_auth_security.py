@@ -1,10 +1,12 @@
 """W5 backend security work: rate limits, SMS purposes, token revocation."""
 
+import threading
 import unittest
 import unittest.mock
 from types import SimpleNamespace
 
 from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -16,6 +18,7 @@ from app.core.ratelimit import (
     LOGIN_IP,
     LOGIN_PHONE_FAILURE,
     LOGIN_PHONE_LOCK,
+    REGISTER_IP,
     SMS_CODE_PHONE_ATTEMPTS,
     SMS_IP,
     SMS_PHONE_DAILY,
@@ -25,11 +28,18 @@ from app.core.ratelimit import (
     client_ip,
     limiter,
 )
-from app.crud.user import PhoneAlreadyRegistered, create_user, get_user_by_phone, reset_password
+from app.crud.user import (
+    DUMMY_PASSWORD_HASH,
+    PhoneAlreadyRegistered,
+    authenticate_user,
+    create_user,
+    get_user_by_phone,
+    reset_password,
+)
 from app.db.base import Base
 from app.models.user import User
 from app.schemas.user import ForgotPasswordRequest, LoginRequest, RegisterRequest, SendSmsRequest
-from app.services import sms
+from app.services import sms, sso
 
 
 PHONE = "13800001111"
@@ -78,7 +88,49 @@ class RateLimiterUnitTests(LimiterTestBase):
         request = FakeRequest(host="10.0.0.9", headers={"x-forwarded-for": "1.2.3.4, 5.6.7.8"})
         self.assertEqual(client_ip(request), "10.0.0.9")
         with unittest.mock.patch.object(ratelimit, "settings", SimpleNamespace(TRUST_PROXY=True)):
-            self.assertEqual(client_ip(request), "1.2.3.4")
+            # Rightmost X-Forwarded-For entry is appended by the trusted proxy.
+            self.assertEqual(client_ip(request), "5.6.7.8")
+
+    def test_client_ip_prefers_valid_x_real_ip_and_rejects_invalid_headers(self) -> None:
+        with unittest.mock.patch.object(ratelimit, "settings", SimpleNamespace(TRUST_PROXY=True)):
+            req_real = FakeRequest(
+                host="10.0.0.9",
+                headers={"x-real-ip": "203.0.113.7", "x-forwarded-for": "1.2.3.4, 5.6.7.8"},
+            )
+            self.assertEqual(client_ip(req_real), "203.0.113.7")
+
+            req_bad_xff = FakeRequest(
+                host="10.0.0.9",
+                headers={"x-forwarded-for": "1.2.3.4, not-an-ip"},
+            )
+            self.assertEqual(client_ip(req_bad_xff), "10.0.0.9")
+
+            req_bad_real = FakeRequest(
+                host="10.0.0.9",
+                headers={"x-real-ip": "bad-ip"},
+            )
+            self.assertEqual(client_ip(req_bad_real), "10.0.0.9")
+
+    def test_rate_limiter_cleans_expired_keys_and_enforces_max_keys(self) -> None:
+        store = RateLimiter(max_keys=5, cleanup_interval_ops=4, cleanup_interval_seconds=60.0)
+        short_rule = RateLimitRule(limit=2, window_seconds=10)
+        long_rule = RateLimitRule(limit=2, window_seconds=100)
+        store.record("old-1", short_rule, now=0)
+        store.record("old-2", short_rule, now=0)
+        store.record("keep-1", long_rule, now=20)
+        # 4th op triggers cleanup at t=20; old-1 and old-2 (expires_at=10) are purged.
+        store.hit_count("keep-1", long_rule.window_seconds, now=20)
+        self.assertNotIn("old-1", store._hits)
+        self.assertNotIn("old-2", store._hits)
+        self.assertIn("keep-1", store._hits)
+
+        # Exceeding max_keys evicts oldest-expiring entries first.
+        capped = RateLimiter(max_keys=3, cleanup_interval_ops=100, cleanup_interval_seconds=60.0)
+        for i in range(5):
+            capped.record(f"k{i}", RateLimitRule(limit=2, window_seconds=10 + i), now=100)
+        self.assertLessEqual(len(capped._hits), 3)
+        self.assertNotIn("k0", capped._hits)
+        self.assertIn("k4", capped._hits)
 
     def test_missing_client_falls_back_to_unknown(self) -> None:
         self.assertEqual(client_ip(SimpleNamespace(client=None, headers={})), "unknown")
@@ -559,15 +611,23 @@ class ProductionConfigTests(unittest.TestCase):
                 assert_production_safe(environment, DEFAULT_SECRET_KEY, "local")
 
     def test_production_rejects_default_secret_and_local_sms(self) -> None:
+        valid_secret = "a-real-production-secret-at-least-32-chars"
         with self.assertRaises(RuntimeError):
             assert_production_safe("production", DEFAULT_SECRET_KEY, "aliyun")
         with self.assertRaises(RuntimeError):
-            assert_production_safe("production", "a-real-secret", "local")
+            assert_production_safe("production", valid_secret, "local")
+        for short_secret in ("", "   ", "a-real-secret", "x" * 31, " " * 32):
+            with self.subTest(secret=short_secret), self.assertRaises(RuntimeError):
+                assert_production_safe("production", short_secret, "aliyun")
         # A properly configured deployment passes.
-        assert_production_safe("production", "a-real-secret", "aliyun")
+        assert_production_safe("production", valid_secret, "aliyun")
 
     def test_production_warns_about_wildcard_cors_only_outside_development(self) -> None:
-        production = Settings(ENVIRONMENT="production", SECRET_KEY="a-real-secret", SMS_PROVIDER="aliyun")
+        production = Settings(
+            ENVIRONMENT="production",
+            SECRET_KEY="a-real-production-secret-at-least-32-chars",
+            SMS_PROVIDER="aliyun",
+        )
         with self.assertLogs("app.core.config", level="WARNING") as captured:
             production.validate_startup()
         self.assertTrue(any("CORS_ORIGINS" in line for line in captured.output))
@@ -576,6 +636,232 @@ class ProductionConfigTests(unittest.TestCase):
         with unittest.mock.patch("app.core.config.logger") as logger:
             development.validate_startup()
             logger.warning.assert_not_called()
+
+
+class RegisterRateLimitTests(LimiterTestBase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.engine = create_engine(
+            "sqlite+pysqlite:///:memory:",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        Base.metadata.create_all(self.engine)
+        self.Session = sessionmaker(bind=self.engine)
+
+    def tearDown(self) -> None:
+        Base.metadata.drop_all(self.engine)
+        self.engine.dispose()
+        super().tearDown()
+
+    def test_register_ip_limit_blocks_phone_enumeration_and_sms_check(self) -> None:
+        with self.Session() as db:
+            create_user(db, phone=PHONE, nickname="Tester", password="secret12")
+            for index in range(REGISTER_IP.limit):
+                with self.assertRaises(HTTPException) as raised:
+                    auth.register(
+                        RegisterRequest(
+                            phone=f"1360000{index:04d}",
+                            nickname="用户",
+                            password="secret12",
+                            sms_code="123456",
+                        ),
+                        FakeRequest("10.8.8.8"),
+                        db,
+                    )
+                self.assertEqual(raised.exception.status_code, 400)
+
+            with unittest.mock.patch.object(auth, "get_user_by_phone") as lookup, \
+                 unittest.mock.patch.object(auth, "_verify_sms_code") as verify_code:
+                with self.assertRaises(HTTPException) as blocked:
+                    auth.register(
+                        RegisterRequest(phone=PHONE, nickname="枚举", password="secret12", sms_code="123456"),
+                        FakeRequest("10.8.8.8"),
+                        db,
+                    )
+            self.assertEqual(blocked.exception.status_code, 429)
+            lookup.assert_not_called()
+            verify_code.assert_not_called()
+
+
+class SsoSecurityTests(LimiterTestBase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.engine = create_engine(
+            "sqlite+pysqlite:///:memory:",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        Base.metadata.create_all(self.engine)
+        self.Session = sessionmaker(bind=self.engine)
+
+    def tearDown(self) -> None:
+        Base.metadata.drop_all(self.engine)
+        self.engine.dispose()
+        super().tearDown()
+
+    def test_sync_user_to_peer_returns_bool_and_logs_warning_on_failure(self) -> None:
+        sso_cfg = SimpleNamespace(SSO_PEER_BASE_URL="http://127.0.0.1:9999", INTERNAL_SSO_SECRET="shared-secret")
+        with unittest.mock.patch.object(sso, "settings", sso_cfg), \
+             unittest.mock.patch.object(sso, "_peer_post", return_value={"ok": True}):
+            self.assertTrue(sso.sync_user_to_peer(PHONE, "用户", "hash"))
+
+        with unittest.mock.patch.object(sso, "settings", sso_cfg), \
+             unittest.mock.patch.object(sso, "_peer_post", return_value=None), \
+             self.assertLogs("app.services.sso", level="WARNING") as captured:
+            self.assertFalse(sso.sync_user_to_peer(PHONE, "用户", "hash"))
+        self.assertTrue(any("failed" in line for line in captured.output))
+
+    def test_login_does_not_overwrite_existing_user_password_with_peer_password(self) -> None:
+        from app.core.security import hash_password
+
+        with self.Session() as db:
+            user = create_user(db, phone=PHONE, nickname="Tester", password="new-local-password")
+            old_peer_hash = hash_password("old-peer-password")
+            original_local_hash = user.password_hash
+
+            with unittest.mock.patch.object(auth, "verify_peer_credentials") as verify_peer:
+                with self.assertRaises(HTTPException) as raised:
+                    auth.login(
+                        LoginRequest(phone=PHONE, password="old-peer-password"),
+                        FakeRequest(),
+                        db,
+                    )
+            self.assertEqual(raised.exception.status_code, 401)
+            verify_peer.assert_not_called()
+            db.refresh(user)
+            self.assertEqual(user.password_hash, original_local_hash)
+            self.assertNotEqual(user.password_hash, old_peer_hash)
+
+    def test_login_sso_fallback_works_only_for_new_local_user(self) -> None:
+        from app.core.security import hash_password
+
+        peer_hash = hash_password("peer-secret")
+        with self.Session() as db:
+            with unittest.mock.patch.object(
+                auth,
+                "verify_peer_credentials",
+                return_value={"phone": OTHER_PHONE, "nickname": "A" * 40, "password_hash": peer_hash},
+            ):
+                response = auth.login(
+                    LoginRequest(phone=OTHER_PHONE, password="peer-secret"),
+                    FakeRequest(),
+                    db,
+                )
+            self.assertTrue(response.access_token)
+            created = get_user_by_phone(db, OTHER_PHONE)
+            self.assertIsNotNone(created)
+            self.assertEqual(len(created.nickname), 32)
+
+    def test_sso_rejects_disabled_user_in_exchange_and_internal_verify_token(self) -> None:
+        from app.core.security import create_access_token
+
+        with self.Session() as db:
+            user = create_user(db, phone=PHONE, nickname="Disabled", password="secret12")
+            user.is_active = False
+            db.commit()
+            token = create_access_token(user.id, user.token_version)
+
+            with unittest.mock.patch.object(
+                auth,
+                "verify_peer_token",
+                return_value={"phone": PHONE, "nickname": "Disabled", "password_hash": user.password_hash},
+            ):
+                with self.assertRaises(HTTPException) as ex:
+                    auth.sso_exchange(auth.SsoExchangeRequest(access_token="x" * 20), db)
+            self.assertIn(ex.exception.status_code, (401, 403))
+
+            sso_cfg = SimpleNamespace(INTERNAL_SSO_SECRET="shared-secret")
+            with unittest.mock.patch.object(sso, "settings", sso_cfg):
+                req = FakeRequest("127.0.0.1", headers={sso.SSO_HEADER: "shared-secret"})
+                with self.assertRaises(HTTPException) as vt:
+                    auth.internal_verify_token(auth.SsoExchangeRequest(access_token=token), req, db)
+                self.assertEqual(vt.exception.status_code, 401)
+
+    def test_non_ascii_sso_header_returns_403_instead_of_500(self) -> None:
+        sso_cfg = SimpleNamespace(INTERNAL_SSO_SECRET="shared-secret")
+        with unittest.mock.patch.object(sso, "settings", sso_cfg):
+            req = FakeRequest("127.0.0.1", headers={sso.SSO_HEADER: "中文密钥"})
+            with self.assertRaises(HTTPException) as raised:
+                sso.assert_internal_sso_request(req)
+            self.assertEqual(raised.exception.status_code, 403)
+
+    def test_internal_sync_user_request_limits_nickname_to_32_chars(self) -> None:
+        with self.assertRaises(ValidationError):
+            auth.InternalSyncUserRequest(
+                phone=PHONE,
+                nickname="n" * 33,
+                password_hash="p" * 20,
+            )
+
+
+class SmsConcurrencyAndSchemaTests(LimiterTestBase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.engine = create_engine(
+            "sqlite+pysqlite:///:memory:",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        Base.metadata.create_all(self.engine)
+        self.Session = sessionmaker(bind=self.engine)
+
+    def tearDown(self) -> None:
+        Base.metadata.drop_all(self.engine)
+        self.engine.dispose()
+        super().tearDown()
+
+    def test_concurrent_sms_verify_allows_only_one_success(self) -> None:
+        local_settings = SimpleNamespace(
+            SMS_PROVIDER="local", SMS_DEV_CODE="123456", ALIYUN_DYPNS_VALID_TIME=300
+        )
+        with self.Session() as db:
+            sms.record_code_issued(db, PHONE, "register")
+
+        barrier = threading.Barrier(4)
+        results = []
+        errors = []
+        result_lock = threading.Lock()
+
+        def worker():
+            with self.Session() as worker_db, unittest.mock.patch.object(sms, "settings", local_settings):
+                barrier.wait()
+                try:
+                    ok = sms.verify_code_for_purpose(worker_db, PHONE, "123456", sms.PURPOSE_REGISTER)
+                    with result_lock:
+                        results.append(ok)
+                except sms.SmsServiceError as exc:
+                    with result_lock:
+                        errors.append(exc.code)
+
+        threads = [threading.Thread(target=worker) for _ in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        self.assertEqual(results, [True])
+        self.assertEqual(errors, [sms.CODE_PURPOSE_MISMATCH] * 3)
+
+    def test_authenticate_user_runs_dummy_verify_for_missing_or_inactive_user(self) -> None:
+        with self.Session() as db:
+            user = create_user(db, phone=PHONE, nickname="Tester", password="secret12")
+            user.is_active = False
+            db.commit()
+
+            with unittest.mock.patch("app.crud.user.verify_password", return_value=False) as verify_mock:
+                self.assertIsNone(authenticate_user(db, OTHER_PHONE, "any-pass"))
+                verify_mock.assert_called_once_with("any-pass", DUMMY_PASSWORD_HASH)
+
+            with unittest.mock.patch("app.crud.user.verify_password", return_value=False) as verify_mock:
+                self.assertIsNone(authenticate_user(db, PHONE, "secret12"))
+                verify_mock.assert_called_once_with("secret12", DUMMY_PASSWORD_HASH)
+
+    def test_register_request_rejects_whitespace_nickname_and_strips_valid_nickname(self) -> None:
+        with self.assertRaises(ValidationError):
+            RegisterRequest(phone=PHONE, nickname="   ", password="secret12", sms_code="123456")
+        parsed = RegisterRequest(phone=PHONE, nickname="  见闻用户  ", password="secret12", sms_code="123456")
+        self.assertEqual(parsed.nickname, "见闻用户")
 
 
 if __name__ == "__main__":

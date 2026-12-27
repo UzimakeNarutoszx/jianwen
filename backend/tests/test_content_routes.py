@@ -1,5 +1,8 @@
 from datetime import date, timedelta, datetime
+import json
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from fastapi import HTTPException
 from sqlalchemy import create_engine
@@ -9,8 +12,11 @@ from sqlalchemy.pool import StaticPool
 from app.api.v1 import content
 from app.db.base import Base
 from app.models.content import AiAnswerRule, ContentArticle, ContentCategory, DailyArticleSet, DailyQuote
-from app.models.profile import UserBrowsingHistory, UserFollowTopic
+from app.models.profile import UserAiDailyUsage, UserBrowsingHistory, UserFollowTopic
 from app.models.user import User
+from app.schemas.content import AiAnswerRequest, AjinChatRequest
+from app.services import daily_quotes as dq_service
+from services.ai import AIClientError, AIResult
 
 
 class ContentRouteTests(unittest.TestCase):
@@ -141,12 +147,7 @@ class ContentRouteTests(unittest.TestCase):
         self.assertEqual(keyword_answer.sources, "job source")
         self.assertEqual(fallback_answer.answer, "fallback answer")
 
-    def test_daily_quote_marks_used_on_and_auto_expands_when_exhausted(self) -> None:
-        from unittest.mock import patch
-        import json
-        from app.services import daily_quotes as dq_service
-        from services.ai import AIResult
-
+    def test_daily_quote_rejects_invalid_dates_protects_pool_and_expands_only_on_today(self) -> None:
         with self.Session() as db:
             db.add_all(
                 [
@@ -176,22 +177,55 @@ class ContentRouteTests(unittest.TestCase):
             )
             db.commit()
 
-            # 第 1 天抽取并写入 used_on，同一天重复请求保持不变
-            d1_first = content.get_daily_quote("2026-07-01", db)
-            d1_second = content.get_daily_quote("2026-07-01", db)
-            self.assertEqual(d1_first.quote_id, d1_second.quote_id)
-            self.assertEqual(d1_first.used_on, date(2026, 7, 1))
+            with patch.object(content, "today_cn", return_value=date(2026, 7, 1)), \
+                 patch.object(dq_service, "today_cn", return_value=date(2026, 7, 1)):
+                # 未来日期与早于 2026-01-01 的日期直接 400 拒绝
+                with self.assertRaises(HTTPException) as future_exc:
+                    content.get_daily_quote("2026-07-02", db)
+                self.assertEqual(future_exc.exception.status_code, 400)
+                self.assertIn("晚于今天", future_exc.exception.detail)
+
+                with self.assertRaises(HTTPException) as old_exc:
+                    content.get_daily_quote("2025-12-31", db)
+                self.assertEqual(old_exc.exception.status_code, 400)
+
+                # 历史未记录日期：只读返回，绝不消耗未用池也不触发 AI
+                with patch.object(dq_service, "ask_ai", side_effect=AssertionError("must not call AI")):
+                    hist = content.get_daily_quote("2026-06-30", db)
+                self.assertIsNotNone(hist)
+                self.assertEqual(
+                    db.query(DailyQuote).filter(DailyQuote.used_on.is_(None)).count(),
+                    2,
+                )
+
+                # 当天正常落库 used_on，同一天重复请求保持不变
+                d1_first = content.get_daily_quote("2026-07-01", db)
+                d1_second = content.get_daily_quote("2026-07-01", db)
+                self.assertEqual(d1_first.quote_id, d1_second.quote_id)
+                self.assertEqual(d1_first.used_on, date(2026, 7, 1))
 
             # 第 2 天抽取剩余那 1 条，绝不重复
-            d2 = content.get_daily_quote("2026-07-02", db)
-            self.assertNotEqual(d2.quote_id, d1_first.quote_id)
-            self.assertEqual(d2.used_on, date(2026, 7, 2))
+            with patch.object(content, "today_cn", return_value=date(2026, 7, 2)), \
+                 patch.object(dq_service, "today_cn", return_value=date(2026, 7, 2)):
+                d2 = content.get_daily_quote("2026-07-02", db)
+                self.assertNotEqual(d2.quote_id, d1_first.quote_id)
+                self.assertEqual(d2.used_on, date(2026, 7, 2))
 
-            # 第 3 天未用池已空：自动调用 AI 扩池，过滤掉重复项，只入库新名言并分配给第 3 天
+            # 第 3 天未用池已空：GET 请求侧绝不触发同步 AI，平稳兜底返回
+            with patch.object(content, "today_cn", return_value=date(2026, 7, 3)), \
+                 patch.object(dq_service, "today_cn", return_value=date(2026, 7, 3)), \
+                 patch.object(dq_service, "ask_ai", side_effect=AssertionError("route must not call AI")):
+                d3_readonly = content.get_daily_quote("2026-07-03", db)
+                self.assertIsNotNone(d3_readonly)
+                self.assertIsNone(
+                    db.query(DailyQuote).filter(DailyQuote.used_on == date(2026, 7, 3)).first()
+                )
+
+            # 后台/显式允许扩池时（allow_ai_expand=True）调用 AI 扩池，过滤重复并分配给当天
             ai_payload = json.dumps(
                 [
                     {
-                        "text": "知行合一。",  # 与库内重复，必须被过滤
+                        "text": "知行合一。",
                         "source_title": "《传习录》",
                         "source_author": "王阳明",
                         "source_type": "ancient",
@@ -211,8 +245,9 @@ class ContentRouteTests(unittest.TestCase):
                 ],
                 ensure_ascii=False,
             )
-            with patch.object(dq_service, "ask_ai", return_value=AIResult(text=ai_payload, raw={})) as mocked_ai:
-                d3 = content.get_daily_quote("2026-07-03", db)
+            with patch.object(dq_service, "today_cn", return_value=date(2026, 7, 3)), \
+                 patch.object(dq_service, "ask_ai", return_value=AIResult(text=ai_payload, raw={})) as mocked_ai:
+                d3 = dq_service.pick_or_assign_daily_quote(db, date(2026, 7, 3), allow_ai_expand=True)
                 self.assertEqual(mocked_ai.call_count, 1)
 
             self.assertEqual(d3.text, "敏于事而慎于言。")
@@ -220,9 +255,85 @@ class ContentRouteTests(unittest.TestCase):
             self.assertEqual(db.query(DailyQuote).count(), 3)
 
             # 第 4 天池再次为空且 AI 故障时，平稳兜底不报错
-            with patch.object(dq_service, "ask_ai", side_effect=RuntimeError("network down")):
-                d4 = content.get_daily_quote("2026-07-04", db)
+            with patch.object(dq_service, "today_cn", return_value=date(2026, 7, 4)), \
+                 patch.object(dq_service, "ask_ai", side_effect=RuntimeError("network down")):
+                d4 = dq_service.pick_or_assign_daily_quote(db, date(2026, 7, 4), allow_ai_expand=True)
                 self.assertIsNotNone(d4)
+
+    def test_list_articles_supports_pagination(self) -> None:
+        with self.Session() as db:
+            db.add_all(
+                [
+                    ContentArticle(article_id=f"a-{i}", category="住房", title=f"住房文章 {i}", sort_order=i)
+                    for i in range(1, 6)
+                ]
+            )
+            db.commit()
+
+            paged = content.list_articles(category="住房", q=None, limit=2, offset=2, db=db)
+            self.assertEqual([item.article_id for item in paged], ["a-3", "a-4"])
+
+    def test_ask_and_ajin_refund_quota_on_fallback_and_whitespace_stream(self) -> None:
+        with self.Session() as db:
+            user = User(phone="13800008888", nickname="Quota", password_hash="hash")
+            db.add(user)
+            db.commit()
+            user_id = user.id
+
+            with patch.object(content, "settings", SimpleNamespace(AI_DAILY_QUESTION_LIMIT=5)), \
+                 patch.object(content, "SessionLocal", self.Session):
+                # 1) /ask/answer AI 异常走兜底 -> 必须退还当日额度
+                with patch.object(content, "ask_ai", side_effect=AIClientError("down")):
+                    ans = content.answer_question(AiAnswerRequest(question="你好"), db=db, current_user=user)
+                self.assertIn("暂时不可用", ans.answer)
+                self.assertEqual(db.query(UserAiDailyUsage).one().count, 0)
+
+                # 2) /ajin/chat 未知异常走兜底 -> 必须退还当日额度
+                with patch.object(content, "ask_ajin", side_effect=RuntimeError("boom")):
+                    ajin_ans = content.chat_with_ajin(AjinChatRequest(question="你好"), db=db, current_user=user)
+                self.assertTrue(ajin_ans.answer)
+                self.assertEqual(db.query(UserAiDailyUsage).one().count, 0)
+
+                # 3) /ask/stream 纯空白流 -> 502 且退还当日额度
+                with patch.object(content, "stream_ask", return_value=iter(["  ", "\n\t"])):
+                    with self.assertRaises(HTTPException) as stream_exc:
+                        content.stream_answer_question(AiAnswerRequest(question="你好"), db=db, current_user=user)
+                self.assertEqual(stream_exc.exception.status_code, 502)
+                self.assertEqual(db.query(UserAiDailyUsage).one().count, 0)
+
+                # 4) /ask/stream AI 异常走兜底 -> 退还当日额度
+                with patch.object(content, "stream_ask", side_effect=AIClientError("stream down")):
+                    resp = content.stream_answer_question(AiAnswerRequest(question="你好"), db=db, current_user=user)
+                self.assertIsNotNone(resp)
+                self.assertEqual(db.query(UserAiDailyUsage).one().count, 0)
+
+    def test_ask_context_deduplicates_linked_article_and_enforces_char_budget(self) -> None:
+        with self.Session() as db:
+            db.add(
+                ContentArticle(
+                    article_id="linked",
+                    title="主文章",
+                    summary=["摘要内容" * 100],
+                    sections=[{"heading": "一", "body": "正文内容" * 200}],
+                )
+            )
+            for i in range(1, 20):
+                db.add(
+                    ContentArticle(
+                        article_id=f"extra-{i}",
+                        title=f"扩展文章 {i}",
+                        summary=["填充文本" * 500],
+                    )
+                )
+            db.commit()
+
+            selected, linked = content._select_ask_articles(db, "linked", "主文章")
+            ctx = content._ask_context_from_articles(selected, linked)
+            entries = ctx["相关文章资料库"]
+            total_chars = sum(len(item) for item in entries)
+            self.assertLessEqual(total_chars, content._ASK_CONTEXT_CHAR_BUDGET)
+            self.assertTrue(str(ctx["当前关联文章"]).startswith("[1] 主文章"))
+            self.assertLess(len(str(ctx["当前关联文章"])), 100)
 
     def test_personalized_today_prioritizes_followed_topics_and_marks_viewed(self) -> None:
         with self.Session() as db:

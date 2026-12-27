@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.db.session import SessionLocal
 from app.models.content import ContentArticle, DailyArticleSet
 from app.services.breaking_news import scheduled_breaking_news_refresh
+from app.services.daily_quotes import ensure_daily_quote_pool_ready
 from app.services.night_read import night_read_is_complete, scheduled_night_read_refresh
 from app.services.seed_content import CATEGORIES
 from services.ai import AIClientError, ask as ask_ai
@@ -39,6 +40,7 @@ IDEAL_SECTION_LENGTH = 210
 MAX_SECTION_LENGTH = 300
 ARTICLE_SECTION_COUNT = 3
 SOURCE_TIMEOUT_SECONDS = 10
+MAX_RESPONSE_BYTES = 4_000_000
 SCHEDULER_POLL_SECONDS = 60
 # 同一内容日期最多尝试生成 3 次，失败后不再无限重试（否则每 5 分钟打一次源站和 AI）。
 DAILY_REFRESH_MAX_ATTEMPTS = 3
@@ -249,6 +251,8 @@ def _daily_article_scheduler_loop() -> None:
     night_read_processed_date: date | None = None
     night_read_attempt_date: date | None = None
     night_read_attempts = 0
+    night_read_last_attempt_at: datetime | None = None
+    quote_pool_checked_date: date | None = None
     last_breaking_news_at: datetime | None = None
     while not _scheduler_stop_event.is_set():
         # 重大会议置顶跟随同一次轮询刷新，但按小时节流；它自己兜住所有异常，
@@ -260,10 +264,18 @@ def _daily_article_scheduler_loop() -> None:
             scheduled_breaking_news_refresh(now)
             last_breaking_news_at = now
         current_date = get_content_date()
+        if current_date != quote_pool_checked_date:
+            quote_pool_checked_date = current_date
+            try:
+                with SessionLocal() as db:
+                    ensure_daily_quote_pool_ready(db)
+            except Exception:
+                logger.exception("Scheduled daily quote pool check failed for %s", current_date)
         # 人民日报夜读与每日文章同频换日（06:00 同步昨日夜读），独立兜底不阻塞主流程。
         if current_date != night_read_attempt_date:
             night_read_attempts = 0
             night_read_attempt_date = current_date
+            night_read_last_attempt_at = None
         if current_date != night_read_processed_date:
             if night_read_is_complete(current_date):
                 night_read_processed_date = current_date
@@ -271,8 +283,9 @@ def _daily_article_scheduler_loop() -> None:
             elif night_read_attempts >= DAILY_REFRESH_MAX_ATTEMPTS:
                 night_read_processed_date = current_date
                 night_read_attempts = 0
-            else:
+            elif night_read_last_attempt_at is None or now - night_read_last_attempt_at >= timedelta(seconds=300):
                 night_read_attempts += 1
+                night_read_last_attempt_at = now
                 if scheduled_night_read_refresh(current_date) and night_read_is_complete(current_date):
                     night_read_processed_date = current_date
                     night_read_attempts = 0
@@ -741,7 +754,10 @@ def _fetch_recent_policy_materials(content_date: date) -> list[dict[str, str]]:
                 urllib.request.HTTPSHandler(context=context)
             ) if context else urllib.request.build_opener()
             with opener.open(request, timeout=SOURCE_TIMEOUT_SECONDS) as response:
-                records = json.loads(response.read().decode("utf-8"))
+                raw_bytes = response.read(MAX_RESPONSE_BYTES + 1)
+                if len(raw_bytes) > MAX_RESPONSE_BYTES:
+                    raise ValueError(f"Official material list exceeded {MAX_RESPONSE_BYTES} bytes")
+                records = json.loads(raw_bytes.decode("utf-8", errors="replace"))
         except (OSError, ValueError, urllib.error.URLError, http.client.HTTPException) as exc:
             logger.warning("Official material list unavailable (%s): %s", list_url, exc)
             continue
@@ -773,8 +789,11 @@ def _fetch_official_excerpt(url: str) -> str:
             urllib.request.HTTPSHandler(context=context)
         ) if context else urllib.request.build_opener()
         with opener.open(request, timeout=SOURCE_TIMEOUT_SECONDS) as response:
-            html = response.read().decode("utf-8", errors="ignore")
-    except (OSError, urllib.error.URLError, http.client.HTTPException) as exc:
+            raw_bytes = response.read(MAX_RESPONSE_BYTES + 1)
+            if len(raw_bytes) > MAX_RESPONSE_BYTES:
+                raise ValueError(f"Official material page exceeded {MAX_RESPONSE_BYTES} bytes")
+            html = raw_bytes.decode("utf-8", errors="replace")
+    except (OSError, ValueError, urllib.error.URLError, http.client.HTTPException) as exc:
         logger.warning("Official material page unavailable (%s): %s", url, exc)
         return ""
 
@@ -801,7 +820,7 @@ def _clean_references(value: object) -> list[dict[str, str]]:
             continue
         title = _clean_text(item.get("title"), 120)
         org = _clean_text(item.get("org"), 80)
-        url = _clean_text(item.get("url"), 255)
+        url = _clean_text(item.get("url"), 500)
         if title or org:
             references.append(
                 {

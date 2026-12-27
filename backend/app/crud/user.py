@@ -14,6 +14,11 @@ class PhoneAlreadyRegistered(Exception):
     """Raised when the phone number already belongs to an account."""
 
 
+# Pre-computed once at import time so unknown/disabled lookups pay the same
+# PBKDF2 cost as a wrong-password check, mitigating timing side channels.
+DUMMY_PASSWORD_HASH = hash_password("jianwen-dummy-timing-guard-password")
+
+
 def get_user_by_phone(db: Session, phone: str) -> User | None:
     return db.query(User).filter(User.phone == phone).first()
 
@@ -35,6 +40,7 @@ def create_user(db: Session, phone: str, nickname: str, password: str) -> User:
 def authenticate_user(db: Session, phone: str, password: str) -> User | None:
     user = get_user_by_phone(db, phone)
     if not user or not user.is_active:
+        verify_password(password, DUMMY_PASSWORD_HASH)
         return None
     if not verify_password(password, user.password_hash):
         return None

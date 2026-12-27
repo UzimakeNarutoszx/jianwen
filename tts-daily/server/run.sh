@@ -3,10 +3,14 @@
 # 用法: run.sh [YYYY-MM-DD] [generate_server.py 额外参数...]
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
+DATE_ARGS=()
 if [[ -n "${1:-}" && "${1:-}" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]]; then
   DATE="$1"; shift
+  DATE_ARGS=(--date "$DATE")
 else
-  DATE="$(TZ=Asia/Shanghai date +%F)"
+  PY="$HERE/venv/bin/python"
+  [[ -x "$PY" ]] || PY="python3"
+  DATE="$("$PY" -c 'from datetime import datetime, timedelta; from zoneinfo import ZoneInfo; print((datetime.now(ZoneInfo("Asia/Shanghai")) - timedelta(hours=6)).strftime("%Y-%m-%d"))')"
 fi
 mkdir -p "$HERE/logs"
 LOG="$HERE/logs/$DATE.log"
@@ -16,5 +20,5 @@ if ! flock -n 9; then
   exit 0
 fi
 echo "[$(date "+%F %T")] ===== 开始 $DATE =====" >>"$LOG"
-"$HERE/venv/bin/python" "$HERE/generate_server.py" --date "$DATE" "$@" >>"$LOG" 2>&1
+"$HERE/venv/bin/python" "$HERE/generate_server.py" ${DATE_ARGS[@]+"${DATE_ARGS[@]}"} "$@" >>"$LOG" 2>&1
 echo "[$(date "+%F %T")] ===== 结束 $DATE =====" >>"$LOG"

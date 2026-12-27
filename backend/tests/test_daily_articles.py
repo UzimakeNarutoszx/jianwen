@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import unittest
 from unittest.mock import patch
 
@@ -414,6 +414,8 @@ class SchedulerRetryTests(unittest.TestCase):
         with patch.object(daily_articles, "SessionLocal", self.Session), \
              patch.object(daily_articles, "get_content_date", return_value=date(2026, 7, 3)), \
              patch.object(daily_articles, "scheduled_breaking_news_refresh", return_value=0), \
+             patch.object(daily_articles, "ensure_daily_quote_pool_ready", return_value=0), \
+             patch.object(daily_articles, "night_read_is_complete", return_value=True), \
              patch.object(daily_articles, "scheduled_daily_article_refresh", side_effect=refresh), \
              patch.object(daily_articles._scheduler_stop_event, "is_set", return_value=False), \
              patch.object(daily_articles._scheduler_stop_event, "wait", side_effect=fake_wait):
@@ -476,6 +478,98 @@ class SchedulerRetryTests(unittest.TestCase):
         self._run_loop(should_not_run)
 
         self.assertEqual(self.calls, [])
+
+    def test_night_read_cooldown_prevents_zero_ms_retry_exhaustion(self) -> None:
+        paragraph = "政" * 159 + "但"
+        with self.Session() as db:
+            for index in range(1, 6):
+                db.add(
+                    ContentArticle(
+                        article_id=f"stored-{index}",
+                        title=f"Stored {index}",
+                        sections=[
+                            {"heading": "核对事实", "body": paragraph},
+                            {"heading": "梳理背景", "body": paragraph},
+                            {"heading": "观察影响", "body": paragraph},
+                        ],
+                        references=[
+                            {
+                                "title": "当日政策要闻",
+                                "date": "2026-07-03",
+                                "url": "https://www.gov.cn/example.htm",
+                            }
+                        ],
+                    )
+                )
+            db.flush()
+            db.add_all(
+                [
+                    DailyArticleSet(content_date=date(2026, 7, 3), article_id=f"stored-{index}", position=index)
+                    for index in range(1, 6)
+                ]
+            )
+            db.commit()
+
+        nr_calls: list[int] = []
+        waits: list[float] = []
+        clock = [datetime(2026, 7, 3, 6, 0, 0, tzinfo=daily_articles.CONTENT_TIMEZONE)]
+        future_ticks = iter(
+            [
+                datetime(2026, 7, 3, 6, 0, 1, tzinfo=daily_articles.CONTENT_TIMEZONE),
+                datetime(2026, 7, 3, 6, 5, 1, tzinfo=daily_articles.CONTENT_TIMEZONE),
+            ]
+        )
+
+        def fake_now(now=None):
+            if now is not None:
+                return now.replace(tzinfo=daily_articles.CONTENT_TIMEZONE) if now.tzinfo is None else now
+            return clock[0]
+
+        def fake_wait(seconds: float) -> bool:
+            waits.append(seconds)
+            if len(waits) >= 3:
+                return True
+            clock[0] = next(future_ticks)
+            return False
+
+        with patch.object(daily_articles, "SessionLocal", self.Session), \
+             patch.object(daily_articles, "get_content_datetime", side_effect=fake_now), \
+             patch.object(daily_articles, "get_content_date", return_value=date(2026, 7, 3)), \
+             patch.object(daily_articles, "scheduled_breaking_news_refresh", return_value=0), \
+             patch.object(daily_articles, "ensure_daily_quote_pool_ready", return_value=0), \
+             patch.object(daily_articles, "night_read_is_complete", return_value=False), \
+             patch.object(daily_articles, "scheduled_night_read_refresh", side_effect=lambda d: nr_calls.append(1) or False), \
+             patch.object(daily_articles._scheduler_stop_event, "is_set", return_value=False), \
+             patch.object(daily_articles._scheduler_stop_event, "wait", side_effect=fake_wait):
+            daily_articles._daily_article_scheduler_loop()
+
+        # 06:00:00 第 1 次（continue 不触发连击），06:00:01 在 300s 冷却内被跳过，06:05:01 第 2 次
+        self.assertEqual(len(nr_calls), 2)
+
+    def test_clean_references_allows_long_urls_up_to_500_chars(self) -> None:
+        long_url = "https://www.gov.cn/" + "a" * 350
+        cleaned = daily_articles._clean_references([{"title": "政策", "org": "政府网", "url": long_url}])
+        self.assertEqual(len(cleaned[0]["url"]), len(long_url))
+
+    def test_scheduler_checks_daily_quote_pool_once_per_day(self) -> None:
+        quote_calls: list[int] = []
+        waits: list[float] = []
+
+        def fake_wait(seconds: float) -> bool:
+            waits.append(seconds)
+            return len(waits) >= 2
+
+        with patch.object(daily_articles, "SessionLocal", self.Session), \
+             patch.object(daily_articles, "get_content_date", return_value=date(2026, 7, 3)), \
+             patch.object(daily_articles, "scheduled_breaking_news_refresh", return_value=0), \
+             patch.object(daily_articles, "ensure_daily_quote_pool_ready", side_effect=lambda db: quote_calls.append(1) or 0), \
+             patch.object(daily_articles, "night_read_is_complete", return_value=True), \
+             patch.object(daily_articles, "scheduled_daily_article_refresh", return_value=True), \
+             patch.object(daily_articles._scheduler_stop_event, "is_set", return_value=False), \
+             patch.object(daily_articles._scheduler_stop_event, "wait", side_effect=fake_wait):
+            daily_articles._daily_article_scheduler_loop()
+
+        self.assertEqual(len(quote_calls), 1)
 
 
 if __name__ == "__main__":

@@ -5,10 +5,12 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
+from pydantic import ValidationError
 
 from sqlalchemy import create_engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm.exc import StaleDataError
 from sqlalchemy.pool import StaticPool
 
 from app.api.v1 import profile
@@ -63,6 +65,48 @@ class _EmptyQuery:
 
     def first(self):
         return None
+
+
+_VALID_PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf"
+    b"\xc0\x00\x00\x03\x01\x01\x00\xc9\xfe\x92\xef\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+_VALID_JPEG = (
+    b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    b"\xff\xdb\x00C\x00\x08\x06\x06\x07\x06\x05\x08\x07\x07\x07\t\t\x08\n"
+    b"\x0c\x14\r\x0c\x0b\x0b\x0c\x19\x12\x13\x0f\x14\x1d\x1a\x1f\x1e\x1d\x1a"
+    b"\x1c\x1c $.' \",#\x1c\x1c(7),01444\x1f'9=82<.342\xff\xdb\x00C\x01\t"
+    b"\t\t\x0c\x0b\x0c\x18\r\r\x182!\x1c!22222222222222222222222222222222"
+    b"222222222222222222\xff\xc0\x00\x11\x08\x00\x01\x00\x01\x03\x01\"\x00"
+    b"\x02\x11\x01\x03\x11\x01\xff\xc4\x00\x1f\x00\x00\x01\x05\x01\x01\x01"
+    b"\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04\x05\x06"
+    b"\x07\x08\t\n\x0b\xff\xc4\x00\xb5\x10\x00\x02\x01\x03\x03\x02\x04\x03"
+    b"\x05\x05\x04\x04\x00\x00\x01}\x01\x02\x03\x00\x04\x11\x05\x12!1A\x06"
+    b"\x13Qa\x07\"q\x142\x81\x91\xa1\x08#B\xb1\xc1\x15R\xd1\xf0$3br\x82\t\n"
+    b"\x16\x17\x18\x19\x1a%&'()*456789:CDEFGHIJSTUVWXYZcdefghijstuvwxyz\x83"
+    b"\x84\x85\x86\x87\x88\x89\x8a\x92\x93\x94\x95\x96\x97\x98\x99\x9a\xa2"
+    b"\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xb2\xb3\xb4\xb5\xb6\xb7\xb8\xb9\xba"
+    b"\xc2\xc3\xc4\xc5\xc6\xc7\xc8\xc9\xca\xd2\xd3\xd4\xd5\xd6\xd7\xd8\xd9"
+    b"\xda\xe1\xe2\xe3\xe4\xe5\xe6\xe7\xe8\xe9\xea\xf1\xf2\xf3\xf4\xf5\xf6"
+    b"\xf7\xf8\xf9\xfa\xff\xc4\x00\x1f\x01\x00\x03\x01\x01\x01\x01\x01\x01"
+    b"\x01\x01\x01\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04\x05\x06\x07\x08"
+    b"\t\n\x0b\xff\xc4\x00\xb5\x11\x00\x02\x01\x02\x04\x04\x03\x04\x07\x05"
+    b"\x04\x04\x00\x01\x02w\x00\x01\x02\x03\x11\x04\x05!1\x06\x12AQ\x07aq"
+    b"\x13\"2\x81\x08\x14B\x91\xa1\xb1\xc1\t#3R\xf0\x15br\xd1\n\x16$4\xe1"
+    b"%\xf1\x17\x18\x19\x1a&'()*56789:CDEFGHIJSTUVWXYZcdefghijstuvwxyz\x82"
+    b"\x83\x84\x85\x86\x87\x88\x89\x8a\x92\x93\x94\x95\x96\x97\x98\x99\x9a"
+    b"\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xb2\xb3\xb4\xb5\xb6\xb7\xb8\xb9"
+    b"\xba\xc2\xc3\xc4\xc5\xc6\xc7\xc8\xc9\xca\xd2\xd3\xd4\xd5\xd6\xd7\xd8"
+    b"\xd9\xda\xe2\xe3\xe4\xe5\xe6\xe7\xe8\xe9\xea\xf2\xf3\xf4\xf5\xf6\xf7"
+    b"\xf8\xf9\xfa\xff\xda\x00\x0c\x03\x01\x00\x02\x11\x03\x11\x00?\x00\xe2"
+    b"\xe8\xa2\x8a\xf9\x93\xf7\x13\xff\xd9"
+)
+_VALID_WEBP = (
+    b"RIFF<\x00\x00\x00WEBPVP8 0\x00\x00\x00\xd0\x01\x00\x9d\x01*\x01\x00"
+    b"\x01\x00\x01@&%\xa0\x02t\xba\x01\xf8\x00\x03\xb0\x00\xfe\xf2\xeb\x7f"
+    b"\xfc\xd8\x15\xcds\xef\xf7\xff\xd2\xe0\xfd.\x0f\xd2\xe0\xff\xd2\x90\x00\x00"
+)
 
 
 class ProfileRouteTests(unittest.TestCase):
@@ -306,6 +350,165 @@ class ProfileRouteTests(unittest.TestCase):
             response = ReadingPositionResponse.model_validate(record)
 
         self.assertEqual(response.updated_at.utcoffset(), timedelta(hours=8))
+
+    def test_delete_account_removes_user_and_associated_records(self) -> None:
+        with self.Session() as db:
+            user = self._create_user(db)
+            other = User(phone="13900000000", nickname="Other", password_hash="hash")
+            db.add(other)
+            db.commit()
+            db.refresh(other)
+
+            db.add(UserFavoriteArticle(user_id=user.id, article_id="art-1", title="T1"))
+            db.add(UserBrowsingHistory(user_id=user.id, article_id="art-1", title="T1"))
+            db.add(UserAiUsageRecord(user_id=user.id, question="Q1", answer="A1"))
+            db.add(UserFollowTopic(user_id=user.id, topic="就业", sort_order=0))
+            db.add(ArticleReadingDay(user_id=user.id, article_id="art-1", content_date=date(2026, 12, 20), title="T1"))
+            db.add(UserFavoriteArticle(user_id=other.id, article_id="art-2", title="T2"))
+            db.commit()
+
+            result = profile.delete_account(current_user=user, db=db)
+
+            self.assertIn("注销", result.message)
+            self.assertIsNone(db.query(User).filter(User.id == user.id).first())
+            self.assertEqual(db.query(UserFavoriteArticle).filter(UserFavoriteArticle.user_id == user.id).count(), 0)
+            self.assertEqual(db.query(UserBrowsingHistory).filter(UserBrowsingHistory.user_id == user.id).count(), 0)
+            self.assertEqual(db.query(UserAiUsageRecord).filter(UserAiUsageRecord.user_id == user.id).count(), 0)
+            self.assertEqual(db.query(UserFollowTopic).filter(UserFollowTopic.user_id == user.id).count(), 0)
+            self.assertEqual(db.query(ArticleReadingDay).filter(ArticleReadingDay.user_id == user.id).count(), 0)
+            self.assertEqual(db.query(UserFavoriteArticle).filter(UserFavoriteArticle.user_id == other.id).count(), 1)
+
+    def test_avatar_accepts_valid_png_jpeg_and_webp(self) -> None:
+        from pathlib import Path
+
+        cases = (
+            ("13800000011", "avatar.png", "image/png", _VALID_PNG),
+            ("13800000012", "avatar.jpg", "image/jpeg", _VALID_JPEG),
+            ("13800000013", "avatar.webp", "image/webp", _VALID_WEBP),
+        )
+        for phone, filename, content_type, data in cases:
+            with self.subTest(filename=filename), TemporaryDirectory() as upload_dir, self.Session() as db:
+                user = User(phone=phone, nickname="Tester", password_hash="hash")
+                db.add(user)
+                db.commit()
+                db.refresh(user)
+                upload = SimpleNamespace(
+                    filename=filename,
+                    content_type=content_type,
+                    file=SimpleNamespace(read=lambda n, d=data: d),
+                )
+                with patch.object(profile, "settings", SimpleNamespace(UPLOAD_DIR=upload_dir)):
+                    resp = profile.upload_avatar(upload, current_user=user, db=db)
+                self.assertTrue(resp.avatar_path.startswith("/uploads/avatars/"))
+                saved = Path(upload_dir) / resp.avatar_path.removeprefix("/uploads/")
+                self.assertTrue(saved.is_file())
+
+    def test_avatar_rejects_svg_empty_content_type_and_spoofed_payloads(self) -> None:
+        bad_cases = (
+            ("avatar.png", "", _VALID_PNG),
+            ("avatar.png", None, _VALID_PNG),
+            ("avatar.png", "image/svg+xml", b"<svg xmlns='http://www.w3.org/2000/svg'/>"),
+            ("avatar.svg", "image/svg+xml", b"<svg/>"),
+            ("avatar.png", "text/html", b"<html><script>alert(1)</script></html>"),
+            ("avatar.png", "image/png", b"<html>fake png</html>"),
+            ("avatar.png", "image/png", b"\x89PNG\r\n\x1a\n<script>alert(1)</script>"),
+            ("avatar.jpg", "image/jpeg", b"\xff\xd8\xff<html>not a jpeg</html>"),
+            ("avatar.jpg", "image/jpeg", _VALID_PNG),
+            ("avatar.webp", "image/webp", b"RIFF1234WEBPnotreally"),
+        )
+        with TemporaryDirectory() as upload_dir, self.Session() as db:
+            user = self._create_user(db)
+            with patch.object(profile, "settings", SimpleNamespace(UPLOAD_DIR=upload_dir)):
+                for filename, content_type, data in bad_cases:
+                    with self.subTest(filename=filename, content_type=content_type):
+                        upload = SimpleNamespace(
+                            filename=filename,
+                            content_type=content_type,
+                            file=SimpleNamespace(read=lambda n, d=data: d),
+                        )
+                        with self.assertRaises(HTTPException) as raised:
+                            profile.upload_avatar(upload, current_user=user, db=db)
+                        self.assertEqual(raised.exception.status_code, 400)
+
+    def test_avatar_removes_new_file_when_commit_fails(self) -> None:
+        from pathlib import Path
+
+        with TemporaryDirectory() as upload_dir, self.Session() as db:
+            user = self._create_user(db)
+            upload = SimpleNamespace(
+                filename="avatar.png",
+                content_type="image/png",
+                file=SimpleNamespace(read=lambda n: _VALID_PNG),
+            )
+            with patch.object(profile, "settings", SimpleNamespace(UPLOAD_DIR=upload_dir)), \
+                 patch.object(db, "commit", side_effect=RuntimeError("db commit failed")):
+                with self.assertRaises(RuntimeError):
+                    profile.upload_avatar(upload, current_user=user, db=db)
+            avatar_dir = Path(upload_dir) / "avatars"
+            self.assertEqual(list(avatar_dir.iterdir()), [])
+
+    def test_delete_account_rejects_missing_or_inactive_user_and_retries_integrity_error(self) -> None:
+        with self.Session() as db:
+            user = User(phone="13800000021", nickname="Inactive", password_hash="hash", is_active=False)
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            with self.assertRaises(HTTPException) as raised:
+                profile.delete_account(current_user=user, db=db)
+            self.assertEqual(raised.exception.status_code, 401)
+
+        with self.Session() as db:
+            user = User(phone="13800000022", nickname="Retry", password_hash="hash")
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            db.add(UserFavoriteArticle(user_id=user.id, article_id="art-retry", title="T"))
+            db.commit()
+
+            original_commit = db.commit
+            calls = {"count": 0}
+
+            def commit_with_integrity_on_delete():
+                calls["count"] += 1
+                # Call 1 is deactivating user; Call 2 is first delete attempt.
+                if calls["count"] == 2:
+                    raise IntegrityError("delete", {}, Exception("concurrent child row"))
+                return original_commit()
+
+            with patch.object(db, "commit", side_effect=commit_with_integrity_on_delete):
+                result = profile.delete_account(current_user=user, db=db)
+            self.assertIn("注销", result.message)
+            self.assertIsNone(db.query(User).filter(User.id == user.id).first())
+
+        with self.Session() as db:
+            user = User(phone="13800000023", nickname="Stale", password_hash="hash")
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            with patch.object(db, "commit", side_effect=StaleDataError("gone")):
+                with self.assertRaises(HTTPException) as raised:
+                    profile.delete_account(current_user=user, db=db)
+                self.assertEqual(raised.exception.status_code, 401)
+
+    def test_history_routes_return_401_when_user_is_deleted_or_inactive(self) -> None:
+        with self.Session() as db:
+            user = self._create_user(db)
+            user.is_active = False
+            db.commit()
+
+            with self.assertRaises(HTTPException) as raised_save:
+                profile.save_history(ArticleRecordRequest(article_id="a1"), current_user=user, db=db)
+            self.assertEqual(raised_save.exception.status_code, 401)
+
+            with self.assertRaises(HTTPException) as raised_clear:
+                profile.clear_history(current_user=user, db=db)
+            self.assertEqual(raised_clear.exception.status_code, 401)
+
+    def test_profile_update_rejects_whitespace_nickname_and_strips_valid_nickname(self) -> None:
+        with self.assertRaises(ValidationError):
+            ProfileUpdateRequest(nickname="   ")
+        parsed = ProfileUpdateRequest(nickname="  新昵称  ")
+        self.assertEqual(parsed.nickname, "新昵称")
 
 
 if __name__ == "__main__":

@@ -104,6 +104,7 @@ class ImagePathMigrationTests(unittest.TestCase):
              patch.object(db_session.Base.metadata, "create_all"), \
              patch.object(db_session, "ensure_user_profile_columns"), \
              patch.object(db_session, "ensure_user_token_version_column"), \
+             patch.object(db_session, "ensure_daily_quote_columns"), \
              patch.object(db_session, "ensure_classic_chapter_columns"), \
              patch.object(db_session, "SessionLocal", self.Session), \
              patch.object(db_session, "seed_content", side_effect=lambda db: calls.append("seed")), \
@@ -172,7 +173,7 @@ class ShippedImageReferenceTests(unittest.TestCase):
         for value in sorted(referenced):
             with self.subTest(image=value):
                 self.assertTrue(value.startswith("/static/images/"))
-                self.assertTrue((STATIC_IMAGES / value.rsplit("/", 1)[-1]).is_file())
+                self.assertTrue((STATIC_IMAGES / value.removeprefix("/static/images/")).is_file())
 
     def test_no_backend_source_still_points_at_a_converted_png(self) -> None:
         converted = sorted(path.name for path in STATIC_IMAGES.glob("*.jpg"))

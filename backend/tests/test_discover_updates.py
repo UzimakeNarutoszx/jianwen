@@ -87,7 +87,6 @@ class DiscoverUpdatesTests(unittest.TestCase):
             [item.article_id for item in updates],
             [
                 f"ai-daily-{day3.strftime('%Y%m%d')}-1",
-                f"ai-daily-{day3.strftime('%Y%m%d')}-2",
                 f"ai-daily-{day2.strftime('%Y%m%d')}-5",
                 f"ai-daily-{day1.strftime('%Y%m%d')}-3",
             ],
@@ -151,44 +150,47 @@ class DiscoverUpdatesTests(unittest.TestCase):
 
     def test_recency_tiers_thin_old_articles(self) -> None:
         recent_day = self._days_ago(1)
+        sixth_day = self._days_ago(6)
+        seventh_day = self._days_ago(7)
         mid_day = self._days_ago(20)
         old_day = self._days_ago(60)
         too_old_day = self._days_ago(120)
         with self.Session() as db:
-            # 0-15 days: keep everything, even 4 on the same day
+            # Recent 7 days: keep 1 representative per day (lowest position wins).
             for position in range(1, 5):
                 self._add_ai_article(db, recent_day, position)
-            # 16-30 days: at most 2 per day
+            self._add_ai_article(db, sixth_day, 2)
+            # 7+ days old: dropped from discover updates.
+            self._add_ai_article(db, seventh_day, 1)
             for position in range(1, 5):
                 self._add_ai_article(db, mid_day, position)
-            # 31-90 days: at most 2 per ISO week
             for offset in range(3):
                 day = old_day + timedelta(days=offset)
                 if day.isocalendar()[:2] == old_day.isocalendar()[:2]:
                     self._add_ai_article(db, day, offset + 1)
-            # older than 90 days: dropped
             self._add_ai_article(db, too_old_day, 1)
             db.commit()
 
             kept = content._discover_updates(db, today=self.today)
             kept_ids = [article.article_id for article in kept]
 
-        recent = [f"ai-daily-{recent_day.strftime('%Y%m%d')}-{position}" for position in range(1, 5)]
-        mid = [f"ai-daily-{mid_day.strftime('%Y%m%d')}-{position}" for position in range(1, 3)]
-        self.assertEqual(kept_ids[:4], recent)
-        self.assertEqual(sorted(kept_ids[4:6]), sorted(mid))
-        self.assertNotIn(f"ai-daily-{too_old_day.strftime('%Y%m%d')}-1", kept_ids)
-        self.assertEqual(sum(1 for item in kept_ids if item.startswith(f"ai-daily-{old_day.strftime('%Y%m')}")), 2)
+        self.assertEqual(
+            kept_ids,
+            [
+                f"ai-daily-{recent_day.strftime('%Y%m%d')}-1",
+                f"ai-daily-{sixth_day.strftime('%Y%m%d')}-2",
+            ],
+        )
 
     def test_updates_have_a_hard_safety_limit(self) -> None:
         with self.Session() as db:
             for index in range(130):
-                self._add_ai_article(db, self._days_ago(1 + index % 10), index + 1)
+                self._add_ai_article(db, self._days_ago(index % 10), index + 1)
             db.commit()
 
             kept = content._discover_updates(db, today=self.today)
 
-        self.assertEqual(len(kept), 120)
+        self.assertEqual(len(kept), 7)
 
     def test_seed_content_keeps_ai_daily_flags_but_clears_other_articles(self) -> None:
         with self.Session() as db:

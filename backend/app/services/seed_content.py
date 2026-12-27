@@ -14,7 +14,7 @@ from app.models.content import (
     ContentPage,
     DailyQuote,
 )
-from app.services.classic_fulltext import has_complete_qstheory_full_text, import_classic_full_texts
+from app.services.classic_fulltext import existing_full_text_count, has_complete_qstheory_full_text, import_classic_full_texts
 
 
 logger = logging.getLogger(__name__)
@@ -112,7 +112,7 @@ ARTICLES = [
     {
         "article_id": "job",
         "category": "就业",
-        "topic": "青年就业",
+        "topic": "就业",
         "title": "刚毕业找工作，最近有哪些政策可能用得上？",
         "desc": "补贴、见习岗位和基层就业服务，是这一类信息里最值得先看的部分。",
         "sources": "人社部 / 中国政府网",
@@ -137,7 +137,7 @@ ARTICLES = [
     {
         "article_id": "housing",
         "category": "住房",
-        "topic": "民生政策",
+        "topic": "住房",
         "title": "租房和买房，哪些城市正在调整规则？",
         "desc": "公积金、保障性住房和租房补贴都值得留意，但一定要看本地细则。",
         "sources": "住建部 / 地方政府官网",
@@ -161,7 +161,7 @@ ARTICLES = [
     {
         "article_id": "ai",
         "category": "科技",
-        "topic": "科技产业",
+        "topic": "科技",
         "title": "AI相关专业和就业，政策到底在鼓励什么？",
         "desc": "不只看大模型，也看产业应用、数据能力和真实岗位里的新技能。",
         "sources": "工信部 / 教育部",
@@ -186,7 +186,7 @@ ARTICLES = [
     {
         "article_id": "medical",
         "category": "医保",
-        "topic": "民生政策",
+        "topic": "医保",
         "title": "医保支付改革，普通人需要担心什么？",
         "desc": "先分清基金支付、报销规则和异地就医入口，不要只看一个标题。",
         "sources": "国家医保局",
@@ -247,11 +247,12 @@ PAGES = [
         "legal",
         "隐私政策与用户协议",
         "平台规则、数据保存和内容边界说明",
-        "2026-06-20",
+        "2026-12-20",
         [
             {"title": "用户协议", "body": "欢迎使用见闻。你使用见闻，即表示你已阅读并同意本协议。"},
             {"title": "内容边界", "body": "平台内容用于公共信息学习和辅助理解，不构成法律、医疗、投资、就业、购房或其他专业建议。"},
-            {"title": "隐私政策", "body": "登录后，见闻可能保存收藏、阅读历史、关注主题和问问记录，用于同步体验。"},
+            {"title": "隐私政策", "body": "未登录时你可自由浏览公开内容；登录后，见闻仅保存手机号、昵称、头像、收藏、阅读历史、关注主题和问问记录，用于多端同步体验，不会向第三方出售个人信息。"},
+            {"title": "权限与账号注销", "body": "相机与相册权限仅在你主动更换头像或保存阅读周报图片时申请。你可随时在「我的 → 设置 → 账号 → 注销账号」中永久删除账号及全部云端同步数据。"},
         ],
     ),
     (
@@ -683,6 +684,21 @@ def seed_content(db: Session) -> None:
         db.flush()
 
         if has_complete_qstheory_full_text(db, book["book_id"]):
+            continue
+
+        if existing_full_text_count(db, book["book_id"]) > len(chapters):
+            for title, summary, external_url in chapters:
+                chapter = (
+                    db.query(ClassicBookChapter)
+                    .filter(
+                        ClassicBookChapter.book_id == book["book_id"],
+                        ClassicBookChapter.title == title,
+                    )
+                    .first()
+                )
+                if chapter:
+                    chapter.summary = summary
+                    chapter.external_url = external_url
             continue
 
         db.execute(

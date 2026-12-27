@@ -11,6 +11,16 @@ class ProfileUpdateRequest(BaseModel):
     nickname: str | None = Field(default=None, min_length=1, max_length=16)
     bio: str | None = Field(default=None, max_length=160)
 
+    @field_validator("nickname")
+    @classmethod
+    def validate_nickname(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("昵称不能为空")
+        return stripped
+
 
 class ProfileResponse(BaseModel):
     id: int

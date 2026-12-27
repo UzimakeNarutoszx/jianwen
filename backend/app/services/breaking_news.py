@@ -322,7 +322,7 @@ def find_date_span(text: str, reference: date) -> tuple[date, date] | None:
         if start is None:
             continue
         end_month = int(groups["end_month"]) if groups.get("end_month") else start.month
-        end_year = int(groups["end_year"]) if groups.get("end_year") else start.year
+        end_year = int(groups["end_year"]) if groups.get("end_year") else None
         end = _resolve_date(end_year, end_month, int(groups["end_day"]), start)
         if end is None or end < start or (end - start).days > 31:
             continue
@@ -351,8 +351,8 @@ def find_single_date(text: str, reference: date) -> date | None:
 def find_day_only_date(text: str, reference: date) -> date | None:
     """正文只写“26日开幕”这类（月份在标题或电头里）时，用报道日期的年月补全。
 
-    只接受“X日”紧跟开幕/闭幕/举行/召开这类动作的写法，且与报道日期相差不超过
-    31 天；其他日号一律不当成会议日期。
+    只接受“X日”紧跟开幕/闭幕/举行/召开这类动作的写法；在 [上月, 当月, 下月] 中
+    选择离参考日期最近且相差不超过 15 天（优先不晚于 reference + 2 天）的合法日期。
     """
     days = {
         int(match.group("day"))
@@ -361,11 +361,31 @@ def find_day_only_date(text: str, reference: date) -> date | None:
     }
     if len(days) != 1:
         return None
-    try:
-        candidate = date(reference.year, reference.month, days.pop())
-    except ValueError:
+    day = days.pop()
+    first_of_month = reference.replace(day=1)
+    prev_month = first_of_month - timedelta(days=1)
+    next_month = (first_of_month + timedelta(days=32)).replace(day=1)
+    candidates: list[date] = []
+    for year, month in (
+        (prev_month.year, prev_month.month),
+        (reference.year, reference.month),
+        (next_month.year, next_month.month),
+    ):
+        try:
+            candidate = date(year, month, day)
+        except ValueError:
+            continue
+        if abs((candidate - reference).days) <= 15:
+            candidates.append(candidate)
+    if not candidates:
         return None
-    return candidate if abs((candidate - reference).days) <= 31 else None
+    return min(
+        candidates,
+        key=lambda candidate: (
+            0 if candidate <= reference + timedelta(days=2) else 1,
+            abs((candidate - reference).days),
+        ),
+    )
 
 
 def confirm_event(text: str, reference: date) -> dict | None:
@@ -489,7 +509,10 @@ def _fetch(source_name: str, url: str) -> str:
     match = re.search(rb"charset=[\"']?([a-zA-Z0-9_-]+)", data[:4096], re.IGNORECASE)
     if match:
         charset = match.group(1).decode("ascii", errors="ignore") or "utf-8"
-    return data.decode(charset, errors="replace")
+    try:
+        return data.decode(charset, errors="replace")
+    except LookupError:
+        return data.decode("utf-8", errors="replace")
 
 
 def parse_index(source_name: str, url: str, kind: str, text: str) -> list[dict[str, str]]:
@@ -581,6 +604,12 @@ def parse_article(record: dict[str, str], text: str) -> dict | None:
     }
 
 
+def _is_cert_hostname_mismatch(exc: BaseException) -> bool:
+    reason = getattr(exc, "reason", None)
+    text = f"{exc} {reason or ''}".lower()
+    return "hostname mismatch" in text
+
+
 def fetch_confirmed_events(now: datetime | None = None) -> list[dict]:
     """抓取并确认会议；单个来源失败只记日志。只允许后台调度线程调用。"""
     current = local_now(now)
@@ -592,7 +621,10 @@ def fetch_confirmed_events(now: datetime | None = None) -> list[dict]:
         try:
             entries = parse_index(source_name, index_url, kind, _fetch(source_name, index_url))
         except (OSError, ValueError, http.client.HTTPException) as exc:
-            logger.warning("Breaking-news index unavailable (%s): %s", source_name, exc)
+            if _is_cert_hostname_mismatch(exc):
+                logger.debug("Breaking-news index unavailable (%s): %s", source_name, exc)
+            else:
+                logger.warning("Breaking-news index unavailable (%s): %s", source_name, exc)
             continue
 
         seen: set[str] = set()
@@ -612,7 +644,10 @@ def fetch_confirmed_events(now: datetime | None = None) -> list[dict]:
             try:
                 article = parse_article(entry, _fetch(source_name, entry["url"]))
             except (OSError, ValueError, http.client.HTTPException) as exc:
-                logger.warning("Breaking-news article unavailable (%s): %s", entry["url"], exc)
+                if _is_cert_hostname_mismatch(exc):
+                    logger.debug("Breaking-news article unavailable (%s): %s", entry["url"], exc)
+                else:
+                    logger.warning("Breaking-news article unavailable (%s): %s", entry["url"], exc)
                 continue
             if article is not None:
                 events.append(article)
@@ -723,7 +758,7 @@ def refresh_breaking_news(
                     title=_clean(item.get("title"))[:255] or event_name,
                     summary=_clean(item.get("summary"))[:MAX_SUMMARY_LENGTH] or None,
                     source_name=_clean(item.get("source_name")) or "官方来源",
-                    source_url=source_url,
+                    source_url=source_url[:512],
                     image=DEFAULT_IMAGE,
                 )
             )

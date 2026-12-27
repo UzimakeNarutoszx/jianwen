@@ -3,6 +3,7 @@
 全部用固定 HTML/JSON 样例，不联网；抓取函数一律被替换。
 """
 from datetime import date, datetime, time, timedelta
+import ssl
 import unittest
 from unittest.mock import patch
 
@@ -158,6 +159,29 @@ class EventRecognitionTests(BreakingNewsTestCase):
 
         announce = breaking_news.parse_article(record, ANNOUNCE_ONLY_HTML)
         self.assertIsNone(announce)
+
+    def test_cross_year_date_span_and_cross_month_day_only(self) -> None:
+        span = breaking_news.find_date_span("会议于12月30日至1月2日在京举行", date(2026, 12, 30))
+        self.assertEqual(span, (date(2026, 12, 30), date(2027, 1, 2)))
+
+        info = breaking_news.confirm_event(
+            "中国共产党第二十届中央委员会第五次全体会议于12月30日至1月2日在北京举行。",
+            date(2026, 12, 31),
+        )
+        self.assertIsNotNone(info)
+        self.assertEqual(info["start_date"], date(2026, 12, 30))
+        self.assertEqual(info["end_date"], date(2027, 1, 2))
+
+        day_only = breaking_news.find_day_only_date("31日闭幕", date(2027, 1, 1))
+        self.assertEqual(day_only, date(2026, 12, 31))
+
+        closed_info = breaking_news.confirm_event(
+            "中国共产党第二十届中央委员会第五次全体会议31日在北京闭幕。",
+            date(2027, 1, 1),
+        )
+        self.assertIsNotNone(closed_info)
+        self.assertEqual(closed_info["start_date"], date(2026, 12, 31))
+        self.assertIsNone(closed_info["end_date"])
 
 
 class WhitelistTests(BreakingNewsTestCase):
@@ -503,6 +527,31 @@ class FetchTests(BreakingNewsTestCase):
         with patch.object(breaking_news, "_fetch", side_effect=OSError("offline")):
             with self.assertLogs("app.services.breaking_news", level="WARNING"):
                 self.assertEqual(breaking_news.fetch_confirmed_events(datetime(2026, 10, 26, 20)), [])
+
+    def test_cert_hostname_mismatch_downgrades_to_debug_without_bypass(self) -> None:
+        mismatch = ssl.SSLCertVerificationError(1, "Hostname mismatch, certificate is not valid for 'www.people.com.cn'")
+        with patch.object(breaking_news, "_fetch", side_effect=mismatch):
+            with self.assertLogs("app.services.breaking_news", level="DEBUG") as cm:
+                self.assertEqual(breaking_news.fetch_confirmed_events(datetime(2026, 10, 26, 20)), [])
+        self.assertTrue(all(record.levelname == "DEBUG" for record in cm.records))
+
+    def test_fetch_handles_invalid_html_charset_gracefully(self) -> None:
+        html_bytes = b'<meta charset="unknown-bogus-charset"><p>hello</p>'
+
+        class FakeResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self, n):
+                return html_bytes
+
+        fake_opener = type("Opener", (), {"open": lambda self, req, timeout=10: FakeResp()})()
+        with patch.object(breaking_news.urllib.request, "build_opener", return_value=fake_opener):
+            decoded = breaking_news._fetch("中国政府网", "https://www.gov.cn/test.htm")
+        self.assertIn("<p>hello</p>", decoded)
 
     def test_scheduled_refresh_swallows_errors(self) -> None:
         with patch.object(breaking_news, "seed_breaking_news", side_effect=RuntimeError("db down")):

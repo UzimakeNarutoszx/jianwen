@@ -1,5 +1,9 @@
+from collections import OrderedDict
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from functools import lru_cache
+import threading
 
 from alibabacloud_dypnsapi20170525 import models as dypns_models
 from alibabacloud_dypnsapi20170525.client import Client as DypnsClient
@@ -43,6 +47,41 @@ PURPOSE_BY_SCENE = {
 
 CODE_ATTEMPTS_EXCEEDED = "CODE_ATTEMPTS_EXCEEDED"
 CODE_PURPOSE_MISMATCH = "CODE_PURPOSE_MISMATCH"
+
+_PHONE_LOCKS_GUARD = threading.Lock()
+_PHONE_LOCKS: OrderedDict[str, tuple[threading.Lock, int]] = OrderedDict()
+_MAX_PHONE_LOCKS = 4096
+
+
+@contextmanager
+def _phone_lock(phone: str) -> Iterator[None]:
+    """Per-phone lock with ref-counted eviction so active waiters are never split."""
+    key = (phone or "").strip()
+    with _PHONE_LOCKS_GUARD:
+        entry = _PHONE_LOCKS.get(key)
+        if entry is None:
+            if len(_PHONE_LOCKS) >= _MAX_PHONE_LOCKS:
+                idle_keys = [k for k, (_lk, refs) in _PHONE_LOCKS.items() if refs == 0]
+                for idle in idle_keys[: max(1, len(idle_keys) // 2)]:
+                    _PHONE_LOCKS.pop(idle, None)
+            lock = threading.Lock()
+            _PHONE_LOCKS[key] = (lock, 1)
+        else:
+            lock, refs = entry
+            _PHONE_LOCKS[key] = (lock, refs + 1)
+            _PHONE_LOCKS.move_to_end(key)
+    try:
+        with lock:
+            yield
+    finally:
+        with _PHONE_LOCKS_GUARD:
+            current = _PHONE_LOCKS.get(key)
+            if current is not None and current[0] is lock:
+                new_refs = max(0, current[1] - 1)
+                if new_refs == 0 and len(_PHONE_LOCKS) > _MAX_PHONE_LOCKS:
+                    _PHONE_LOCKS.pop(key, None)
+                else:
+                    _PHONE_LOCKS[key] = (lock, new_refs)
 
 
 class SmsServiceError(Exception):
@@ -137,11 +176,12 @@ def record_code_issued(db: Session, phone: str, scene: str) -> None:
     if not purpose:
         return
 
-    db.query(SmsCodeIssue).filter(SmsCodeIssue.phone == phone).delete()
-    db.add(SmsCodeIssue(phone=phone, purpose=purpose, issued_at=datetime.now()))
-    db.commit()
-    # A fresh code also opens a fresh wrong-attempt window.
-    limiter.reset(sms_code_attempt_key(phone, purpose))
+    with _phone_lock(phone):
+        db.query(SmsCodeIssue).filter(SmsCodeIssue.phone == phone).delete()
+        db.add(SmsCodeIssue(phone=phone, purpose=purpose, issued_at=datetime.now()))
+        db.commit()
+        # A fresh code also opens a fresh wrong-attempt window.
+        limiter.reset(sms_code_attempt_key(phone, purpose))
 
 
 def issued_code_purpose(db: Session, phone: str) -> str | None:
@@ -191,30 +231,31 @@ def verify_code_for_purpose(db: Session, phone: str, code: str, purpose: str) ->
     attempt window reports as exceeded and the caller must request a new one.
     """
     attempt_key = sms_code_attempt_key(phone, purpose)
-    if limiter.is_limited(attempt_key, SMS_CODE_PHONE_ATTEMPTS):
-        raise SmsServiceError("验证码错误次数过多，请重新获取验证码", CODE_ATTEMPTS_EXCEEDED)
-
-    issued_purpose = issued_code_purpose(db, phone)
-    # A code we never issued has no purpose at all, so it can never match:
-    # reject it for every provider instead of only for the local stub.
-    if issued_purpose is None:
-        raise SmsServiceError("验证码已失效，请重新获取", CODE_PURPOSE_MISMATCH)
-    if issued_purpose != purpose:
-        raise SmsServiceError("验证码与当前操作不匹配，请重新获取", CODE_PURPOSE_MISMATCH)
-
-    if settings.SMS_PROVIDER == "local":
-        # The stub code is static, so only a recorded issue can be valid.
-        valid = code == settings.SMS_DEV_CODE
-    else:
-        valid = check_sms_code(phone, code)
-
-    if not valid:
-        if limiter.record(attempt_key, SMS_CODE_PHONE_ATTEMPTS) >= SMS_CODE_PHONE_ATTEMPTS.limit:
-            # Five wrong guesses void the code entirely.
-            _clear_code_issue(db, phone)
+    with _phone_lock(phone):
+        if limiter.is_limited(attempt_key, SMS_CODE_PHONE_ATTEMPTS):
             raise SmsServiceError("验证码错误次数过多，请重新获取验证码", CODE_ATTEMPTS_EXCEEDED)
-        return False
 
-    limiter.reset(attempt_key)
-    _clear_code_issue(db, phone)
-    return True
+        issued_purpose = issued_code_purpose(db, phone)
+        # A code we never issued has no purpose at all, so it can never match:
+        # reject it for every provider instead of only for the local stub.
+        if issued_purpose is None:
+            raise SmsServiceError("验证码已失效，请重新获取", CODE_PURPOSE_MISMATCH)
+        if issued_purpose != purpose:
+            raise SmsServiceError("验证码与当前操作不匹配，请重新获取", CODE_PURPOSE_MISMATCH)
+
+        if settings.SMS_PROVIDER == "local":
+            # The stub code is static, so only a recorded issue can be valid.
+            valid = code == settings.SMS_DEV_CODE
+        else:
+            valid = check_sms_code(phone, code)
+
+        if not valid:
+            if limiter.record(attempt_key, SMS_CODE_PHONE_ATTEMPTS) >= SMS_CODE_PHONE_ATTEMPTS.limit:
+                # Five wrong guesses void the code entirely.
+                _clear_code_issue(db, phone)
+                raise SmsServiceError("验证码错误次数过多，请重新获取验证码", CODE_ATTEMPTS_EXCEEDED)
+            return False
+
+        limiter.reset(attempt_key)
+        _clear_code_issue(db, phone)
+        return True

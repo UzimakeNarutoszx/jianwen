@@ -66,26 +66,32 @@ def main() -> int:
             return 0
 
         if args.force and articles:
-            # 只有显式 --force 才清空。默认让 generate_daily_articles 自己识别
-            # 「集合里是旧日期的文章」并在同一个事务里原地替换，避免调度线程
-            # 看到空集合后同时开跑。
-            print("--force：先清掉当天集合…")
-            db.query(DailyArticleSet).filter(DailyArticleSet.content_date == target).delete()
-            db.commit()
+            print("--force：将重新生成并校验通过后再原子替换当天集合…")
 
         for attempt in range(1, attempts + 1):
             print(f"—— 第 {attempt}/{attempts} 轮 ——")
-            generated = service.generate_daily_articles(db, target, retry_fallback=True)
+            try:
+                generated = service._generate_ai_articles(db, target)
+            except Exception as exc:
+                print(f"本轮生成异常：{exc}")
+                generated = []
             complete = len(generated) >= service.DAILY_ARTICLE_COUNT and all(
                 service._stored_article_is_valid(article, target) for article in generated
             )
-            print(f"本轮写入 {len(generated)} 篇：")
-            describe(db, target)
             if complete:
+                try:
+                    service._replace_daily_set(db, target, generated[:service.DAILY_ARTICLE_COUNT])
+                except Exception as exc:
+                    db.rollback()
+                    print(f"本轮写入失败：{exc}")
+                    continue
+                print(f"本轮写入 {service.DAILY_ARTICLE_COUNT} 篇：")
+                describe(db, target)
                 print(f"完成：{target} 的今日集合已更新。")
                 print(f"下一步生成朗读：/opt/jianwen/tts/run.sh {target.isoformat()}")
                 return 0
             db.rollback()
+            print(f"本轮未生成有效完整集合（得到 {len(generated)} 篇），保留原有集合。")
 
         print(f"失败：{attempts} 轮都没有生成出日期正确、校验通过的 5 篇。")
         print("看 journalctl -u jianwen 里 “AI daily article payload failed content validation” 的原因。")

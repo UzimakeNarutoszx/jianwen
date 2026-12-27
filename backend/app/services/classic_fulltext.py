@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 # Scraping is best-effort: DNS failures, timeouts, TLS errors and malformed
 # HTTP responses must all degrade to "no full text yet" instead of a boot crash.
 SCRAPE_ERRORS = (OSError, http.client.HTTPException, ValueError)
+MAX_HTML_BYTES = 4_000_000
 
 
 @dataclass(frozen=True)
@@ -301,8 +302,9 @@ def import_classic_full_texts(db: Session) -> None:
         else:
             chapters = resolve_static_chapters(book)
         prepare_chapter_orders(db, book.book_id)
+        chapter_map = _chapter_id_by_title(db, book.book_id)
         for order, chapter in enumerate(chapters, start=1):
-            upsert_chapter(db, book.book_id, chapter, order)
+            upsert_chapter(db, book.book_id, chapter, order, chapter_map=chapter_map)
         prune_empty_stale_chapters(db, book.book_id, [chapter.title for chapter in chapters])
 
     resolved_chapters = resolve_qstheory_chapters(db)
@@ -314,10 +316,13 @@ def import_classic_full_texts(db: Session) -> None:
             resolved_chapters.setdefault(book_id, chapters)
 
     for book_id, chapters in resolved_chapters.items():
-        remove_known_stale_chapters(db, book_id)
+        if not chapters:
+            continue
         prepare_chapter_orders(db, book_id)
+        chapter_map = _chapter_id_by_title(db, book_id)
         for order, chapter in enumerate(chapters, start=1):
-            upsert_chapter(db, book_id, chapter, order)
+            upsert_chapter(db, book_id, chapter, order, chapter_map=chapter_map)
+        remove_known_stale_chapters(db, book_id)
         prune_empty_stale_chapters(db, book_id, [chapter.title for chapter in chapters])
 
     db.commit()
@@ -482,17 +487,46 @@ def merge_chapters(target: list[ChapterSpec], incoming: Iterable[ChapterSpec]) -
             target[existing_index] = chapter
 
 
-def upsert_chapter(db: Session, book_id: str, chapter: ChapterSpec, order: int) -> None:
-    existing = find_chapter_by_title(db, book_id, chapter.title)
+def _chapter_id_by_title(db: Session, book_id: str) -> dict[str, int]:
+    """只查 (id, title) 构建内存索引，避免在循环中重复拉取 LONGTEXT 正文。"""
+    rows = (
+        db.query(ClassicBookChapter.id, ClassicBookChapter.title)
+        .filter(ClassicBookChapter.book_id == book_id)
+        .all()
+    )
+    mapping: dict[str, int] = {}
+    for chapter_id, title in rows:
+        key = normalize_title(title)
+        if key and key not in mapping:
+            mapping[key] = chapter_id
+    return mapping
+
+
+def upsert_chapter(
+    db: Session,
+    book_id: str,
+    chapter: ChapterSpec,
+    order: int,
+    chapter_map: dict[str, int] | None = None,
+) -> None:
+    title = (chapter.title or "")[:255]
+    external_url = chapter.external_url[:500] if chapter.external_url is not None else None
+    if chapter_map is not None:
+        chapter_id = chapter_map.get(normalize_title(title))
+        existing = db.get(ClassicBookChapter, chapter_id) if chapter_id is not None else None
+    else:
+        existing = find_chapter_by_title(db, book_id, title)
     if existing is None:
-        existing = ClassicBookChapter(book_id=book_id, title=chapter.title)
+        existing = ClassicBookChapter(book_id=book_id, title=title)
         db.add(existing)
     existing.chapter_order = order
     existing.summary = chapter.summary
-    existing.external_url = chapter.external_url
+    existing.external_url = external_url
     if chapter.content:
         existing.content = chapter.content
     db.flush()
+    if chapter_map is not None and existing.id is not None:
+        chapter_map[normalize_title(title)] = existing.id
 
 
 def prepare_chapter_orders(db: Session, book_id: str) -> None:
@@ -581,13 +615,16 @@ def fetch_html(url: str) -> str:
     of silently accepting an unverified TLS connection.
     """
     request = Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    raw = urlopen(request, timeout=20).read()
+    with urlopen(request, timeout=20) as response:
+        raw = response.read(MAX_HTML_BYTES + 1)
+    if len(raw) > MAX_HTML_BYTES:
+        raise ValueError(f"Response too large from {url}")
     for encoding in ("utf-8", "gb18030", "gbk"):
         try:
             return raw.decode(encoding)
         except UnicodeDecodeError:
             continue
-    return raw.decode("utf-8", errors="ignore")
+    return raw.decode("utf-8", errors="replace")
 
 
 def fetch_page_text(url: str) -> str:

@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.timeutil import today_cn
 from app.models.content import DailyQuote
 from services.ai import AIClientError, ask as ask_ai
 
@@ -148,8 +149,12 @@ def ensure_daily_quote_pool_ready(db: Session, min_unused: int = 5, batch_size: 
     return len(expand_daily_quotes_with_ai(db, batch_size=batch_size))
 
 
-def pick_or_assign_daily_quote(db: Session, selected_date: date) -> DailyQuote | None:
-    """查询或分配指定日期的每日名言：已用即落库记录 used_on，未用池空时自动 AI 扩池。"""
+def pick_or_assign_daily_quote(
+    db: Session,
+    selected_date: date,
+    allow_ai_expand: bool = False,
+) -> DailyQuote | None:
+    """查询或分配指定日期的每日名言：仅当天允许落库 used_on 与扩池，历史未记录日期只读确定性返回。"""
     assigned = (
         db.query(DailyQuote)
         .filter(DailyQuote.used_on == selected_date)
@@ -158,15 +163,7 @@ def pick_or_assign_daily_quote(db: Session, selected_date: date) -> DailyQuote |
     if assigned is not None:
         return assigned
 
-    unused = (
-        db.query(DailyQuote)
-        .filter(DailyQuote.is_active.is_(True), DailyQuote.used_on.is_(None))
-        .order_by(DailyQuote.sort_order, DailyQuote.id)
-        .all()
-    )
-
-    if not unused:
-        expand_daily_quotes_with_ai(db)
+    if selected_date == today_cn():
         unused = (
             db.query(DailyQuote)
             .filter(DailyQuote.is_active.is_(True), DailyQuote.used_on.is_(None))
@@ -174,20 +171,29 @@ def pick_or_assign_daily_quote(db: Session, selected_date: date) -> DailyQuote |
             .all()
         )
 
-    if unused:
-        picked = random.SystemRandom().choice(unused)
-        picked.used_on = selected_date
-        try:
-            db.commit()
-            db.refresh(picked)
-            return picked
-        except IntegrityError:
-            db.rollback()
-            concurrent = db.query(DailyQuote).filter(DailyQuote.used_on == selected_date).first()
-            if concurrent is not None:
-                return concurrent
+        if not unused and allow_ai_expand:
+            expand_daily_quotes_with_ai(db)
+            unused = (
+                db.query(DailyQuote)
+                .filter(DailyQuote.is_active.is_(True), DailyQuote.used_on.is_(None))
+                .order_by(DailyQuote.sort_order, DailyQuote.id)
+                .all()
+            )
 
-    # 极端兜底：仅在所有名言都已用完且 AI 暂时不可用时，按确定性回退返回一条，不抛 500。
+        if unused:
+            picked = random.SystemRandom().choice(unused)
+            picked.used_on = selected_date
+            try:
+                db.commit()
+                db.refresh(picked)
+                return picked
+            except IntegrityError:
+                db.rollback()
+                concurrent = db.query(DailyQuote).filter(DailyQuote.used_on == selected_date).first()
+                if concurrent is not None:
+                    return concurrent
+
+    # 历史未记录日期，或池空且不允许同步扩池/AI 不可用时：只读确定性返回一条，不消耗未用池。
     all_quotes = (
         db.query(DailyQuote)
         .filter(DailyQuote.is_active.is_(True))

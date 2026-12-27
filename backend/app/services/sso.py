@@ -26,7 +26,7 @@ def assert_internal_sso_request(request: Request) -> None:
     if host not in {"127.0.0.1", "::1"}:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
     provided = request.headers.get(SSO_HEADER, "")
-    if not provided or not hmac.compare_digest(provided, secret):
+    if not provided or not hmac.compare_digest(provided.encode("utf-8"), secret.encode("utf-8")):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
 
@@ -66,8 +66,12 @@ def verify_peer_token(access_token: str) -> dict | None:
     return _peer_post("/api/v1/auth/internal/verify-token", {"access_token": access_token})
 
 
-def sync_user_to_peer(phone: str, nickname: str, password_hash: str, *, bump_token_version: bool = False) -> None:
-    _peer_post(
+def sync_user_to_peer(phone: str, nickname: str, password_hash: str, *, bump_token_version: bool = False) -> bool:
+    base = (settings.SSO_PEER_BASE_URL or "").strip()
+    secret = (settings.INTERNAL_SSO_SECRET or "").strip()
+    if not base or not secret:
+        return False
+    result = _peer_post(
         "/api/v1/auth/internal/sync-user",
         {
             "phone": phone,
@@ -76,3 +80,7 @@ def sync_user_to_peer(phone: str, nickname: str, password_hash: str, *, bump_tok
             "bump_token_version": bump_token_version,
         },
     )
+    if not result or not result.get("ok"):
+        logger.warning("SSO user sync to peer failed for phone=%s", phone)
+        return False
+    return True

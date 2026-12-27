@@ -206,8 +206,15 @@ class TokenVersionTests(SessionTestBase):
             self.assertIsNone(deps.get_optional_current_user(credentials=credentials, db=db))
 
 
+_VALID_PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf"
+    b"\xc0\x00\x00\x03\x01\x01\x00\xc9\xfe\x92\xef\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+
+
 class AvatarReplacementTests(SessionTestBase):
-    def _upload(self, data: bytes = b"png-bytes", filename: str = "avatar.png"):
+    def _upload(self, data: bytes = _VALID_PNG, filename: str = "avatar.png"):
         return SimpleNamespace(filename=filename, content_type="image/png", file=SimpleNamespace(read=lambda n: data))
 
     def test_old_avatar_file_is_removed(self) -> None:

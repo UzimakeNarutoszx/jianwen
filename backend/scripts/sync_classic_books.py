@@ -1,9 +1,14 @@
 """幂等同步全部经典书目（元数据、真实封面路径与新书目录），不覆盖已有全文。"""
 from __future__ import annotations
 
-from app.db.session import SessionLocal
-from app.models.content import ClassicBook, ClassicBookChapter
-from app.services.classic_fulltext import STATIC_BOOKS, upsert_book, upsert_chapter
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.db.session import SessionLocal  # noqa: E402
+from app.models.content import ClassicBook, ClassicBookChapter  # noqa: E402
+from app.services.classic_fulltext import STATIC_BOOKS, upsert_book, upsert_chapter  # noqa: E402
 
 
 def sync_books() -> int:

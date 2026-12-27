@@ -192,6 +192,20 @@ class NightReadTests(unittest.TestCase):
             self.assertFalse(audio["ready"])
             self.assertEqual(audio["audio"], {})
 
+    def test_missing_audio_for_expected_date_does_not_reuse_older_archive(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            old_dir = Path(tmpdir) / "tts" / "night-read" / "2026-12-07"
+            old_dir.mkdir(parents=True, exist_ok=True)
+            manifest = {
+                "read_date": "2026-12-07",
+                "audio": {"jianwen": {"url": "/uploads/tts/night-read/2026-12-07/jianwen.mp3", "duration": 100}},
+            }
+            (old_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with patch.object(nr_service, "settings", type("S", (), {"UPLOAD_DIR": tmpdir})()):
+                audio = nr_service.read_night_read_audio(date(2026, 12, 9), date(2026, 12, 8))
+            self.assertFalse(audio["ready"])
+            self.assertEqual(audio["audio"], {})
+
 
 if __name__ == "__main__":
     unittest.main()

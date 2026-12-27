@@ -22,6 +22,9 @@ class AIClientError(RuntimeError):
     pass
 
 
+MAX_RESPONSE_BYTES = 2_000_000
+
+
 @dataclass(frozen=True)
 class AIResult:
     text: str
@@ -74,10 +77,13 @@ def _build_payload(
 
 def _extract_text(raw: dict[str, Any]) -> str:
     choices = raw.get("choices") or []
-    if not choices:
+    if not isinstance(choices, list) or not choices:
         return ""
 
-    message = (choices[0] or {}).get("message") or {}
+    first = choices[0] if isinstance(choices[0], dict) else {}
+    message = first.get("message") or {}
+    if not isinstance(message, dict):
+        return ""
     content = message.get("content", "")
     if isinstance(content, str):
         return content.strip()
@@ -96,10 +102,13 @@ def _extract_text(raw: dict[str, Any]) -> str:
 
 def _extract_stream_delta(raw: dict[str, Any]) -> str:
     choices = raw.get("choices") or []
-    if not choices:
+    if not isinstance(choices, list) or not choices:
         return ""
 
-    delta = (choices[0] or {}).get("delta") or {}
+    first = choices[0] if isinstance(choices[0], dict) else {}
+    delta = first.get("delta") or {}
+    if not isinstance(delta, dict):
+        return ""
     content = delta.get("content", "")
     if isinstance(content, str):
         return content
@@ -147,17 +156,23 @@ def chat_completions(
 
     try:
         with _open_request(request) as response:
-            raw_text = response.read().decode("utf-8")
+            raw_bytes = response.read(MAX_RESPONSE_BYTES + 1)
     except urllib.error.HTTPError as exc:
-        details = exc.read().decode("utf-8", errors="ignore")
+        details = exc.read(MAX_RESPONSE_BYTES).decode("utf-8", errors="replace")
         raise AIClientError(f"AI API returned HTTP {exc.code}: {details or exc.reason}") from exc
     except (TimeoutError, urllib.error.URLError, OSError, http.client.HTTPException, http.client.IncompleteRead) as exc:
         raise AIClientError(f"AI API request failed: {getattr(exc, 'reason', str(exc))}") from exc
+
+    if len(raw_bytes) > MAX_RESPONSE_BYTES:
+        raise AIClientError(f"AI API response exceeded {MAX_RESPONSE_BYTES} bytes")
+    raw_text = raw_bytes.decode("utf-8", errors="replace")
 
     try:
         raw = json.loads(raw_text)
     except json.JSONDecodeError as exc:
         raise AIClientError(f"AI API returned invalid JSON: {raw_text[:500]}") from exc
+    if not isinstance(raw, dict):
+        raise AIClientError(f"AI API returned non-object JSON: {type(raw).__name__}")
 
     text = _extract_text(raw)
     return AIResult(text=text, raw=raw)
@@ -194,9 +209,13 @@ def stream_chat_completions(
     )
 
     try:
+        total_bytes = 0
         with _open_request(request) as response:
             for raw_line in response:
-                line = raw_line.decode("utf-8", errors="ignore").strip()
+                total_bytes += len(raw_line)
+                if total_bytes > MAX_RESPONSE_BYTES:
+                    raise AIClientError(f"AI API stream exceeded {MAX_RESPONSE_BYTES} bytes")
+                line = raw_line.decode("utf-8", errors="replace").strip()
                 if not line or not line.startswith("data:"):
                     continue
 
@@ -208,12 +227,14 @@ def stream_chat_completions(
                     chunk = json.loads(data)
                 except json.JSONDecodeError:
                     continue
+                if not isinstance(chunk, dict):
+                    continue
 
                 text = _extract_stream_delta(chunk)
                 if text:
                     yield text
     except urllib.error.HTTPError as exc:
-        details = exc.read().decode("utf-8", errors="ignore")
+        details = exc.read(MAX_RESPONSE_BYTES).decode("utf-8", errors="replace")
         raise AIClientError(f"AI API returned HTTP {exc.code}: {details or exc.reason}") from exc
     except (TimeoutError, urllib.error.URLError, OSError, http.client.HTTPException, http.client.IncompleteRead) as exc:
         raise AIClientError(f"AI API request failed: {getattr(exc, 'reason', str(exc))}") from exc
