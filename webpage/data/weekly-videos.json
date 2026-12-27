@@ -746,6 +746,82 @@
       "video": "assets/weekly-video/2026-W51/episode.mp4",
       "poster": "assets/weekly-video/2026-W51/cover.jpg",
       "captions": "assets/weekly-video/2026-W51/captions.vtt"
+    },
+    {
+      "id": "2026-W52",
+      "number": 11,
+      "title": "从新版医保目录，到 11.34 亿人在线",
+      "description": "一篇关于新版国家医保药品目录的重点文章，一次见闻近期更新承接，以及 11.34 亿网民报告与法治护航民营经济 30 项举措的本周总结。",
+      "weekStart": "2026-12-21",
+      "weekEnd": "2026-12-27",
+      "cutoff": "2026-12-27T10:30:00+08:00",
+      "durationSeconds": 56.46666666666667,
+      "chapters": [
+        {
+          "title": "片头导读",
+          "seconds": 0.0
+        },
+        {
+          "title": "本周重点文章",
+          "seconds": 5.733333333333333
+        },
+        {
+          "title": "本周见闻更新",
+          "seconds": 16.466666666666665
+        },
+        {
+          "title": "大事总结",
+          "seconds": 26.466666666666665
+        },
+        {
+          "title": "片尾来源",
+          "seconds": 47.0
+        }
+      ],
+      "articles": [
+        {
+          "title": "新版医保目录新增107种药，谈判药累计减负1.4万亿元",
+          "url": "jianwen/article.html?id=ai-daily-20261225-1",
+          "date": "2026-12-25"
+        }
+      ],
+      "sources": [
+        {
+          "title": "医保目录谈判药报销超13.5亿人次 为群众减负1.4万亿元",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7089670.htm",
+          "date": "2026-12-24"
+        },
+        {
+          "title": "11.34亿人“在线” 互联网发展呈现新图景",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7089584.htm",
+          "date": "2026-12-23"
+        },
+        {
+          "title": "国家推出30项举措促进民营经济高质量发展",
+          "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7089749.htm",
+          "date": "2026-12-25"
+        },
+        {
+          "title": "提交 e6f19a1：每周视频第 10 期发布上线",
+          "url": "https://github.com/UzimakeNarutoszx/jianwen/commit/e6f19a1",
+          "date": "2026-12-20"
+        },
+        {
+          "title": "提交 e2ecfd6：每日箴言词库支持耗尽后 AI 自动扩充",
+          "url": "https://github.com/UzimakeNarutoszx/jianwen/commit/e2ecfd6",
+          "date": "2026-12-18"
+        }
+      ],
+      "durationTarget": {
+        "min": 50,
+        "max": 70
+      },
+      "music": "原创配乐《雨》 · 昔日烬",
+      "status": "published",
+      "publishedAt": "2026-12-27T10:31:51.018742+08:00",
+      "video": "assets/weekly-video/2026-W52/episode.mp4",
+      "poster": "assets/weekly-video/2026-W52/cover.jpg",
+      "captions": "assets/weekly-video/2026-W52/captions.vtt"
     }
   ],
   "upcoming": null

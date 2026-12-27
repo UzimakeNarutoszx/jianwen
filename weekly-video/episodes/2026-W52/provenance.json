@@ -1,0 +1,38 @@
+{
+  "episode": "2026-W52",
+  "cutoff": "2026-12-27T10:30:00+08:00",
+  "basis": "本期内容来自站点公开文章 ai-daily-20261225-1、ai-daily-20261224-1、ai-daily-20261226-4，仓库提交 e6f19a1、e2ecfd6，以及各自引用的中国政府网与新华社公开报道。只写截至采编时已经公开的事实。",
+  "records": [
+    "ai-daily-20261225-1",
+    "ai-daily-20261224-1",
+    "ai-daily-20261226-4",
+    "commit e6f19a1",
+    "commit e2ecfd6",
+    "gov.cn 2026-12-24 医保目录谈判药报销超13.5亿人次 为群众减负1.4万亿元",
+    "gov.cn 2026-12-23 11.34亿人“在线” 互联网发展呈现新图景",
+    "gov.cn 2026-12-25 国家推出30项举措促进民营经济高质量发展"
+  ],
+  "note": "本周 2026-12-21 至 2026-12-27 仓库暂无新的公开落地提交（本地未提交改动属开发中内容，未写入本期）；见闻更新如实承接 2026-12-20 第 10 期每周视频上线（e6f19a1）与 2026-12-18 每日箴言词库耗尽后 AI 自动扩充能力（e2ecfd6）。",
+  "music": {
+    "title": "雨",
+    "artistTag": "昔日烬",
+    "rightsBasis": "User explicitly confirmed in this task on 2026-10-17 that 憩、柱、雨、岚、终 are their originals and authorized their use. See music-library.json. Earlier CLAUDE_HANDOFF.md entry 2026-10-11 also identifies 雨 as user-original. No public-domain or CC license claim.",
+    "sourceSnapshot": "music/雨.mp3",
+    "sourceSha256": "39e5ff4da91a1ae9f66dfbdb61ad204bbff3ffa56a25c1de97e98f5c515c01e8",
+    "narrationSha256": "0f72b5c0f7ccb3d92cb013fc26c94571da44ee4cb20539070d2942809b56ac07",
+    "mix": {
+      "loopCrossfadeSeconds": 3,
+      "fadeInSeconds": 3,
+      "fadeOutSeconds": 5,
+      "musicTargetLUFS": -30,
+      "speechDucking": true,
+      "mixTargetLUFS": -16,
+      "mixTruePeakCeilingDb": -1.5
+    },
+    "output": {
+      "file": "soundtrack-75706956f9f4.m4a",
+      "sha256": "75706956f9f4aa46e2272e47a6c4ab1dbcf524fe33b17e9f916c8a2510a2d085",
+      "credit": "原创配乐《雨》 · 昔日烬"
+    }
+  }
+}
